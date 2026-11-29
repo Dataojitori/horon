@@ -39,6 +39,17 @@ def _extract_text(content: Any) -> str:
     return ""
 
 
+def _system_step(text: str) -> dict[str, Any]:
+    """把提醒包成反重力的 systemMessage 步骤。
+
+    用 userMessage 注入时，模型看到的就是“用户又说了一句”，Gemini 对 user 角色的话
+    盲从得最厉害。systemMessage 会被反重力包成「The following is a <SYSTEM_MESSAGE>
+    not actually sent by the user...」交给模型，明说这不是用户发的。
+    格式见 agy-customizations/docs/hooks.md：systemMessage 要嵌套对象，不能是字符串。
+    """
+    return {"systemMessage": {"systemMessage": text}}
+
+
 def get_latest_transcript_entries(transcript_path: str | None, max_entries: int = 10) -> list[dict[str, Any]]:
     """从 transcript.jsonl 日志文件中倒序读取最新的步骤记录。"""
     if not transcript_path:
@@ -137,7 +148,7 @@ def handle_antigravity(event_name: str, payload: dict[str, Any], db: HoronDB) ->
                 notifications.extend(fired)
 
         if broadcast := drain(db, extra_messages=notifications):
-            return {"injectSteps": [{"userMessage": broadcast}]}
+            return {"injectSteps": [_system_step(broadcast)]}
         return {}
 
     elif event_name == "PreToolUse":
@@ -205,7 +216,7 @@ def handle_antigravity(event_name: str, payload: dict[str, Any], db: HoronDB) ->
 
         if fired_msgs and (broadcast := wrap_harness_message(fired_msgs)):
             return {
-                "injectSteps": [{"userMessage": broadcast}],
+                "injectSteps": [_system_step(broadcast)],
                 "terminationBehavior": "force_continue",
             }
         return {}
