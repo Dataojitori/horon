@@ -55,7 +55,13 @@
     "requirements.txt",
     "requirements.lock.txt",
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    "docs/pv/banner/horon-banner.svg",
+    "docs/pv/snail/readme/gif1_note.webp",
+    "docs/pv/snail/readme/gif2_chain.webp",
+    "docs/images/aisoulkeeper.jpg",
+    "docs/images/mail-guard.jpg",
+    "docs/images/personal-assistant-map.jpg"
   ],
   "dsh": {
     "bundle": {

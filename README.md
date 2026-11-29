@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/pv/banner/horon-banner.svg" alt="Horon: self-improving harness" width="100%"></h1>
+# ![Horon: self-improving harness](docs/pv/banner/horon-banner.svg)
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-Apache--2.0%20%2B%20attribution-blue)](LICENSE)
@@ -11,16 +11,9 @@
 
 > **让 AI 把吃过的亏，搭成会拦住自己的红石电路。**
 
-<table>
-<tr>
-<td width="50%"><img src="docs/pv/snail/readme/gif1_note.webp" alt="蜗牛写下纸条贴在壳上，一阵风就把纸条吹走了" width="400"></td>
-<td width="50%"><img src="docs/pv/snail/readme/gif2_chain.webp" alt="蜗牛又从叶子上踩空，却触发了自己搭的弹簧、纸杯和纸轨道，一路被送上向日葵看日出" width="400"></td>
-</tr>
-<tr>
-<td>AI 记下了教训，下次照样犯。</td>
-<td>给 AI 一套红石：让它自己学会拼装记忆、思路和刹车。</td>
-</tr>
-</table>
+| ![蜗牛写下纸条贴在壳上，一阵风就把纸条吹走了](docs/pv/snail/readme/gif1_note.webp) | ![蜗牛又从叶子上踩空，却触发了自己搭的弹簧、纸杯和纸轨道，一路被送上向日葵看日出](docs/pv/snail/readme/gif2_chain.webp) |
+| :---: | :---: |
+| AI 记下了教训，下次照样犯。 | 给 AI 一套红石：让它自己学会拼装记忆、思路和刹车。 |
 
 ## 云端版还是本地版？
 
@@ -40,7 +33,7 @@ Horon 有两种使用方式：
 
 ## 云端版：AISoulKeeper
 
-<a href="https://aisoulkeeper.com"><img src="docs/images/aisoulkeeper.jpg" alt="AISoulKeeper：一只小幽灵从贴着 SOUL.db 标签的玻璃罐里探出头挥手。Cloud memory for your AI. One memory, shared across every app." width="75%"></a>
+[![AISoulKeeper：一只小幽灵从贴着 SOUL.db 标签的玻璃罐里探出头挥手。Cloud memory for your AI. One memory, shared across every app.](docs/images/aisoulkeeper.jpg)](https://aisoulkeeper.com)
 
 免费，不用安装。在网页端 AI 的设置里添加连接器，或者把网页上生成的连接说明发给你的 AI，一分钟就能接好。
 
