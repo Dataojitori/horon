@@ -11,7 +11,7 @@
 
 > **让 AI 把吃过的亏，搭成会拦住自己的红石电路。**
 
-![蜗牛写下纸条贴在壳上，一阵风就把纸条吹走了](docs/pv/snail/readme/gif1_note_400.webp) ![蜗牛又从叶子上踩空，却触发了自己搭的弹簧、纸杯和纸轨道，一路被送上向日葵看日出](docs/pv/snail/readme/gif2_chain_400.webp)
+![蜗牛写下纸条贴在壳上，一阵风就把纸条吹走了](docs/pv/snail/readme/gif1_note_400.svg) ![蜗牛又从叶子上踩空，却触发了自己搭的弹簧、纸杯和纸轨道，一路被送上向日葵看日出](docs/pv/snail/readme/gif2_chain_400.svg)
 
 AI 记下了教训，下次照样犯。给 AI 一套红石：让它自己学会拼装记忆、思路和刹车。
 
