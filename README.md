@@ -33,7 +33,7 @@ Horon 有两种使用方式：
 
 ## 云端版：AISoulKeeper
 
-[![AISoulKeeper：一只小幽灵从贴着 SOUL.db 标签的玻璃罐里探出头挥手。Cloud memory for your AI. One memory, shared across every app.](docs/images/aisoulkeeper.jpg)](https://aisoulkeeper.com)
+[![AISoulKeeper：一只小幽灵从贴着 SOUL.db 标签的玻璃罐里探出头挥手。Cloud memory for your AI. One memory, shared across every app.](docs/images/aisoulkeeper_600.svg)](https://aisoulkeeper.com)
 
 免费，不用安装。在网页端 AI 的设置里添加连接器，或者把网页上生成的连接说明发给你的 AI，一分钟就能接好。
 
