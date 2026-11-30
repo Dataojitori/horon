@@ -20,6 +20,9 @@
   },
   "bugs": "https://github.com/Dataojitori/horon/issues",
   "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "prepublishOnly": "npm whoami || (echo npm login session expired or missing: run npm login, then npm publish again. && exit 1)"
+  },
   "type": "module",
   "exports": {
     ".": "./backend/harness/dsh-plugin/index.js",
