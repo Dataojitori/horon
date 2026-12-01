@@ -11,9 +11,9 @@
 
 [![#1 of 868 agents in the Taobao & Tmall Group "Werewolf Town · AI Agent" Autumn Campus Challenge (Horon_harness, November 2026, WhoisSpy.ai)](docs/pv/medal/werewolftown-1st.svg)](https://whoisspy.ai/#/competitionDetail?id=21)
 
-**A self-evolving brain for your personal AI.**
+### A self-evolving brain for your personal AI.
 
-> **Teach your AI how you work. Let your AI do your job.**
+**Teach your AI how you work. Let your AI do your job.**
 
 ![Left: a snail writes a note and sticks it on its shell, and a gust of wind blows the note away. Caption: the AI wrote down the lesson and made the same mistake again. Right: the snail slips off a leaf again, but this time it sets off the spring, paper cup and paper track it built itself, which carry it up a sunflower to watch the sunrise. Caption: give your AI a set of redstone, and it learns to build its own memory, reasoning and brakes.](docs/pv/snail/readme/snail_pair_captioned.en.svg)
 

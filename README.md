@@ -11,9 +11,9 @@
 
 [![淘天集团「狼人镇·AI Agent」秋季校园挑战赛 868 个 Agent 中第 1 名（Horon_harness，2026 年 11 月，WhoisSpy.ai）](docs/pv/medal/werewolftown-1st.svg)](https://whoisspy.ai/#/competitionDetail?id=21)
 
-**给你的 AI 装一颗会自进化的大脑。**
+### 给你的 AI 装一颗会自进化的大脑。
 
-> **教你的 AI 怎么工作，让你的 AI 替你工作。**
+**教你的 AI 怎么工作，让你的 AI 替你工作。**
 
 ![左：蜗牛写下纸条贴在壳上，一阵风就把纸条吹走了；配字：AI 记下了教训，下次照样犯。右：蜗牛又从叶子上踩空，却触发了自己搭的弹簧、纸杯和纸轨道，一路被送上向日葵看日出；配字：给 AI 一套红石：让它自己学会拼装记忆、思路和刹车。](docs/pv/snail/readme/snail_pair_captioned.svg)
 
