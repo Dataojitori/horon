@@ -1,5 +1,7 @@
 # ![Horon: self-improving harness](docs/pv/banner/horon-banner.svg)
 
+[English](README.en.md) · **中文**
+
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-Apache--2.0%20%2B%20attribution-blue)](LICENSE)
 [![Agent interface](https://img.shields.io/badge/agent%20interface-CLI%20%2B%20skills-informational)](.agents/skills/horon-cli/SKILL.md)
@@ -7,15 +9,15 @@
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity%20%C2%B7%20OpenCode%20%C2%B7%20dsh-black)](docs/INSTALL.md)
 [![dsh plugin](https://img.shields.io/npm/v/horon-harness?label=dsh%20plugin&logo=npm)](https://www.npmjs.com/package/horon-harness)
 
-<a href="https://whoisspy.ai/#/competitionDetail?id=21"><img src="docs/pv/medal/werewolftown-1st.svg" width="240" alt="淘天集团「狼人镇·AI Agent」秋季校园挑战赛 868 个 Agent 中第 1 名（Horon_harness，2026 年 11 月，WhoisSpy.ai）"></a>
+[![淘天集团「狼人镇·AI Agent」秋季校园挑战赛 868 个 Agent 中第 1 名（Horon_harness，2026 年 11 月，WhoisSpy.ai）](docs/pv/medal/werewolftown-1st.svg)](https://whoisspy.ai/#/competitionDetail?id=21)
 
-**Executable memory for personal AI agents.**
+**给你的 AI 装一颗会自进化的大脑。**
 
-> **让 AI 把吃过的亏，搭成会拦住自己的红石电路。**
+> **教你的 AI 怎么工作，让你的 AI 替你工作。**
 
 ![左：蜗牛写下纸条贴在壳上，一阵风就把纸条吹走了；配字：AI 记下了教训，下次照样犯。右：蜗牛又从叶子上踩空，却触发了自己搭的弹簧、纸杯和纸轨道，一路被送上向日葵看日出；配字：给 AI 一套红石：让它自己学会拼装记忆、思路和刹车。](docs/pv/snail/readme/snail_pair_captioned.svg)
 
-## 让 AI 替你上班，而且不捅篓子
+## 像带徒弟一样交代一遍，剩下的交给 AI
 
 你的 AI 会记住手头的工作，学会你的规矩，接管你的日常任务。
 
