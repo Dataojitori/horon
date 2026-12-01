@@ -7,6 +7,8 @@
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity%20%C2%B7%20OpenCode%20%C2%B7%20dsh-black)](docs/INSTALL.md)
 [![dsh plugin](https://img.shields.io/npm/v/horon-harness?label=dsh%20plugin&logo=npm)](https://www.npmjs.com/package/horon-harness)
 
+<a href="https://whoisspy.ai/#/competitionDetail?id=21"><img src="docs/pv/medal/werewolftown-1st.svg" width="240" alt="淘天集团「狼人镇·AI Agent」秋季校园挑战赛 868 个 Agent 中第 1 名（Horon_harness，2026 年 11 月，WhoisSpy.ai）"></a>
+
 **Executable memory for personal AI agents.**
 
 > **让 AI 把吃过的亏，搭成会拦住自己的红石电路。**
