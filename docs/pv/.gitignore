@@ -3,3 +3,5 @@ snail/package-lock.json
 snail/frames/
 snail/tmp_s/
 snail/*.mp4
+# Harness 段动图 12-02 的草稿，只留本地
+harness/
