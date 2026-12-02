@@ -3,6 +3,9 @@
 const hw=960, hh=480, floorY=352, hInk='#332d29', soft='#857969', gold='#a36724',
   pGold='#f4dfaf', pWhite='#faf5e8', pWire='#b1a18a', stopX=591, goX=669;
 const lengthSec=11.4;
+const EN=location.search.includes('lang=en');
+const TXT=EN?{rule:"Read Lin's notes first",record:'Notes on Lin',next:'Next reply'}
+            :{rule:'回信前先看沟通记录',record:'小林的记录',next:'下次回信'};
 let firstShot=null;
 const hs=(t,a,b)=>eio(seg(t,a,b));
 const hmix=(a,b,k)=>lerp(a,b,k);
@@ -18,6 +21,10 @@ function hText(s,x,y,px,{ink=hInk,weight=600,align='left'}={}){
   ctx.font=weight+' '+px+'px "Noto Sans CJK SC","Microsoft YaHei",sans-serif';
   ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=ink;ctx.fillText(s,x,y);
 }
+function fitPx(s,px,maxW,weight){
+  ctx.font=weight+' '+px+'px "Noto Sans CJK SC","Microsoft YaHei",sans-serif';
+  const w=ctx.measureText(s).width;return w>maxW?Math.floor(px*maxW/w):px;
+}
 function withFade(a,draw){ctx.save();ctx.globalAlpha*=a;draw();ctx.restore();}
 function ruleCard(x,y,{f=1,placed=false}={}){
   withFade(f,()=>{
@@ -25,7 +32,7 @@ function ruleCard(x,y,{f=1,placed=false}={}){
     fl(shape,'#af886a30',{ox:2,oy:4,j:0});
     fillShape(shape,pGold,'#9a773c',1.8);
     hair([[x+86,y-31],[x+87,y-14],[x+105,y-14]],'#ae8b50',1.3);
-    hText('回信前先看沟通记录',x-84,y+1,20,{weight:700});
+    hText(TXT.rule,x-84,y+1,fitPx(TXT.rule,20,184,700),{weight:700});
     if(placed){dotH(x-94,y,2.2,'#a87635',null);dotH(x+94,y,2.2,'#a87635',null);}
   });
 }
@@ -72,7 +79,7 @@ function deskRecord(open=0,found=0){
   if(open<.97){
     const top=y-45*(1-open);
     fillShape([[x-52,top],[x+51,top-2],[x+50,y+17],[x-53,y+17]],'#dfc598','#8d795b',1.8);
-    if(open<.45)hText('小林的记录',x,top+24,19,{align:'center'});
+    if(open<.45)hText(TXT.record,x,top+24,fitPx(TXT.record,19,94,600),{align:'center'});
   }
   if(open>.05){
     const l=hmix(y+5,y-10,open), r=hmix(y+5,y-16,open);
@@ -92,7 +99,7 @@ function paperH(){
   ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.49;
   ctx.drawImage(TEX,380,220,1160,650,0,0,hw,hh);ctx.restore();
 }
-function harnessFrame(t){
+function sceneFrame(t){
   t=clamp(t,0,lengthSec-.001); T=t; BOIL=Math.floor(t*6); N=0; SC=1; cam={x:0,y:0,z:1};
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   paperH();
@@ -143,7 +150,7 @@ function harnessFrame(t){
     if(impact>.065){
       withFade(impact*1.9,()=>{hair([[585,308],[593,297]],gold,2.1,.4);hair([[589,318],[601,314]],gold,1.8,.4);});
     }
-    if(t<3.89)withFade(1-hs(t,3.68,3.89),()=>hText('下次回信',94,150,19,{ink:soft,weight:500}));
+    if(t<3.89)withFade(1-hs(t,3.68,3.89),()=>hText(TXT.next,94,150,19,{ink:soft,weight:500}));
   }
   // Static composition at the end, then a paper dissolve before the WebP loops.
   if(t>10.95 && firstShot)withFade(hs(t,10.95,11.40),()=>ctx.drawImage(firstShot,0,0));
@@ -156,17 +163,17 @@ function shortFrame(t){
  t=clamp(t,0,shortDuration-.001);
  let j=1;while(j<shortCuts.length-1&&t>=shortCuts[j][0])j++;
  const [a,u]=shortCuts[j-1],[b,v]=shortCuts[j];
- harnessFrame(lerp(u,v,seg(t,a,b)));
+ sceneFrame(lerp(u,v,seg(t,a,b)));
  if(t>4.71 && shortFirst)withFade(hs(t,4.71,5),()=>ctx.drawImage(shortFirst,0,0));
 }
-harnessFrame(0);
+sceneFrame(0);
 firstShot=document.createElement('canvas');firstShot.width=hw;firstShot.height=hh;
 firstShot.getContext('2d').drawImage(cv,0,0);
 shortFrame(0);
 shortFirst=document.createElement('canvas');shortFirst.width=hw;shortFirst.height=hh;
 shortFirst.getContext('2d').drawImage(cv,0,0);
 const fullCut=location.search.includes('full=1');
-const exportFrame=fullCut?harnessFrame:shortFrame;
+const exportFrame=fullCut?sceneFrame:shortFrame;
 window.harnessFrame=exportFrame;
 window.harnessDuration=fullCut?lengthSec:shortDuration;
 exportFrame(0);

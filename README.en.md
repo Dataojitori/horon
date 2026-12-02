@@ -13,11 +13,9 @@
 
 ### A self-evolving brain for your personal AI.
 
-**Teach your AI how you work. Let your AI do your job.**
-
 ![Left: a snail writes a note and sticks it on its shell, and a gust of wind blows the note away. Caption: the AI wrote down the lesson and made the same mistake again. Right: the snail slips off a leaf again, but this time it sets off the spring, paper cup and paper track it built itself, which carry it up a sunflower to watch the sunrise. Caption: give your AI a set of redstone, and it learns to build its own memory, reasoning and brakes.](docs/pv/snail/readme/snail_pair_captioned.en.svg)
 
-## Brief your AI once like an apprentice, and leave the rest to it
+## Teach your AI how you work, and let your AI do your job
 
 Your AI remembers the work in progress, learns your rules and takes over your routine tasks.
 
@@ -33,25 +31,22 @@ Horon works with **Claude Code · Codex · Antigravity · OpenCode · DeepSeek H
 
 ## You remind your AI once, and Horon keeps watch from then on
 
-You told your AI: "Before you reply to Lin, our supplier, read our past emails with him."
+> Before you reply to Lin, read the notes on him first.
 
-Ordinary memory only stores that sentence. When the time comes, the AI still forgets to look.
+You just say what you want, and your AI wires it into a circuit for sending email. Next time it tries to send without reading those notes, Horon stops it before the send tool even runs.
 
-With Horon, the AI turns that sentence into a circuit:
+![A snail pushes an envelope toward the send line, and an open switch stops it. It turns back and reads its notes on Lin. The switch closes, and the envelope goes on.](docs/pv/harness-readme/mail-guard-snail.en.webp)
 
-1. **An email from Lin arrives** → Horon reminds the AI: "Read 'Emails with Lin' first, then write the reply."
-2. **The AI tries to send without reading** → Horon blocks the send tool on the spot and tells the AI which step is missing.
-3. **The AI has checked the past emails, the recipient and the attachments** → the circuit powers on, and Horon lets the email go out.
+**You don't need to write any code.** Installing Horon gives your AI the manual for building circuits.
 
-![The circuit for sending an email](docs/images/mail-guard.en.jpg)
+<details>
+<summary>Where does Horon stop the send?</summary>
 
-**You don't need to write any code.**
-
-Installing Horon gives your AI the manual for building circuits. You just say what you want, and your AI does the rest.
-
-### Horon doesn't ask the AI to be careful. Horon stops the AI as it acts.
+Before the send tool runs, Horon checks what has to happen first. Only after the AI has read the notes and checked the message does Horon let it go out.
 
 ![A hook listens to the conversation and to tool calls. A regex does a first pass, and Jev, a classifier model, checks the context. When a circuit fires, Horon reminds the AI or blocks the tool.](docs/pv/readme/hook-regex-jev.en.svg)
+
+</details>
 
 ### More circuits
 
