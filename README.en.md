@@ -21,11 +21,7 @@ Your AI remembers the work in progress, learns your rules and takes over your ro
 
 Just don't let your boss notice that you're away from your desk and your AI is doing your job.
 
-Horon works with **Claude Code · Codex · Antigravity · OpenCode · DeepSeek Harness**.
-
-**[Install Horon →](#install)**
-
-> Only chat with AI on your phone or in the browser? Try **[AISoulKeeper](#cloud-memory-service-aisoulkeeper)**, a free cloud memory service with nothing to install.
+**[Install Horon →](#install)** · Only on phone or web? Try **[AISoulKeeper →](#cloud-memory-service-aisoulkeeper)**, free with nothing to install
 
 ---
 
@@ -33,45 +29,25 @@ Horon works with **Claude Code · Codex · Antigravity · OpenCode · DeepSeek H
 
 > Before you reply to Lin, read the notes on him first.
 
-You just say what you want, and your AI wires it into a circuit for sending email. Next time it tries to send without reading those notes, Horon stops it before the send tool even runs.
+You just say what you want, and your AI wires that rule into a circuit. Next time your AI tries to send without reading those notes, Horon stops it before the send tool runs.
 
 ![A snail pushes an envelope toward the send line, and an open switch stops it. It turns back and reads its notes on Lin. The switch closes, and the envelope goes on.](docs/pv/harness-readme/mail-guard-snail.en.webp)
 
-**You don't need to write any code.** Installing Horon gives your AI the manual for building circuits.
-
-<details>
-<summary>Where does Horon stop the send?</summary>
-
-Before the send tool runs, Horon checks what has to happen first. Only after the AI has read the notes and checked the message does Horon let it go out.
-
-![A hook listens to the conversation and to tool calls. A regex does a first pass, and Jev, a classifier model, checks the context. When a circuit fires, Horon reminds the AI or blocks the tool.](docs/pv/readme/hook-regex-jev.en.svg)
-
-</details>
+**You don't need to write any code.** Installing Horon gives your AI [the manual for building circuits](.agents/skills/horon-circuit/SKILL.md).
 
 ### More circuits
 
-Ask, and your AI can build these with Horon too:
-
-- **Catch bad habits in the act**: the AI says "Noted" but never writes it to memory, so Horon pops up a reminder right away and makes the AI write it down.
-- **Run long workflows across conversations**: the AI breaks a hiring pipeline (screen résumés → send emails → wait for replies) into a circuit. Days later you open a new chat, and the AI checks the progress and picks up where it left off.
-- **A hard brake**: if a public post the AI is about to send contains your real name or email, Horon locks the send tool until you say yes in that conversation.
-- **Rules for a whole category of work (Tag plugins)**: the AI turns your standard rule for a task (say, "every report must include the raw data") into a Tag plugin. From then on, the AI is held to those rules automatically, and Horon sends back any work that skips a step.
+- **Catch bad habits in the act**: your AI says "Noted" without writing to memory, and Horon pops up a reminder right away so it writes it down.
+- **Run long workflows across conversations**: your AI wires screening, outreach and follow-ups into a circuit; days later in a new chat, your AI checks the progress and picks up right where it left off.
+- **A hard brake**: if a public post your AI is about to send includes your real name or email, Horon locks the send tool until you approve in that chat.
+- **Rules for a category of work (Tag plugins)**: once your AI turns "every report must include raw data" into a Tag plugin, Horon rejects any report in that category that skips the step.
 
 ---
 
-## Your AI learns how your work fits together, and gets better with use
+## Switch chats without starting over
 
-### Memory across conversations
-
-Your AI files project background, client habits and past mistakes by concept and tag.
-
-**Your AI looks things up on its own while it works. You never have to paste the background into a new chat again.**
-
-![A personal assistant's memory map](docs/images/personal-assistant-map.en.jpg)
-
-### Adaptive memory
-
-Does your AI often look up B right after reading A? Horon learns that habit.
+- **Memory across conversations**: your AI files project progress, client habits and past mistakes by concept and tag, and looks them up on its own without you pasting context into new chats.
+- **Adaptive memory**: does your AI often look up B right after reading A? Next time your AI opens A, Horon hands over B automatically.
 
 ![Before: after reading memory A, the AI searched for B on its own. After Horon learns the link: when the AI opens A, Horon hands it B.](docs/pv/readme/adaptive-memory.en.svg)
 
@@ -79,17 +55,13 @@ Does your AI often look up B right after reading A? Horon learns that habit.
 
 ## Install
 
-Open Claude Code, Codex or another supported client on your computer, and send this to your AI:
+Horon works with **Claude Code · Codex · Antigravity · OpenCode · DeepSeek Harness**. Open any supported client and send this to your AI:
 
 ```text
 Please install Horon for me: read https://raw.githubusercontent.com/Dataojitori/horon/master/docs/INSTALL.md and follow it.
 ```
 
-Your AI follows the guide and installs Horon. To connect to AISoulKeeper cloud memory, give your AI your key as well.
-
-**Using DeepSeek Harness?** On the Plugins page, add `horon-harness`, click Enable, then restart.
-
-[Full installation guide (in Chinese) →](docs/INSTALL.md)
+**Using DeepSeek Harness?** On the Plugins page, add `horon-harness`, click Enable, then restart. [Full installation guide (in Chinese) →](docs/INSTALL.md)
 
 ---
 
@@ -97,28 +69,17 @@ Your AI follows the guide and installs Horon. To connect to AISoulKeeper cloud m
 
 [![AISoulKeeper: a little ghost peeks out of a glass jar labeled SOUL.db and waves. Cloud memory for your AI. One memory, shared across every app.](docs/images/aisoulkeeper_600.svg)](https://aisoulkeeper.com)
 
-**Give your AI a home.** When you switch apps, your AI comes with you.
+**Give your AI a home.** A free cloud memory service built on open-source Horon — add a connector in ChatGPT, Claude, Gemini, Muse or other web apps to start:
 
-**AISoulKeeper** is a free cloud memory service we built on open-source Horon. Add a connector in ChatGPT, Claude, Gemini, Muse or other supported apps, and you're connected in a minute:
+- **Switch apps without losing memory**: whichever model or client you switch to, your AI keeps the same memory; local Horon can sync with your key too.
+- **Your memory belongs to you**: your memory lives in `SOUL.db`, ready to download anytime and never locked inside a big tech account.
 
-- **Switch apps without losing memory**: whichever model or app you switch to, the AI picks up right where you left off, with your memories.
-- **Your memory belongs to you**: your memory lives in `SOUL.db`. You can download the whole file anytime, so it's never locked inside a big tech account.
+> Web apps can't run local hooks; for tool guards like the email brake above, install local Horon.
 
-| Feature | Horon (local client) | AISoulKeeper (cloud service) |
-| :--- | :---: | :---: |
-| Long-term memory across conversations | ✓ | ✓ |
-| Works on phone and web, nothing to install | — | ✓ |
-| One memory shared across apps and computers | Sync with an AISoulKeeper key | ✓ |
-| Automatic reminders and hard brakes (redstone circuits) | ✓ | — (web apps can't run local hooks) |
-
-**[Give your AI a home for free →](https://aisoulkeeper.com)**
-
-No sign-up needed: **[Chat with Kip, a public AI everyone raises together →](https://aisoulkeeper.com/kip)**
-
-[See Kip's memory map](https://aisoulkeeper.com/kip/memories/) · Kip's memories are public, so don't share anything private.
+**[Give your AI a home for free →](https://aisoulkeeper.com)** · **[Chat with public AI "Kip" (no sign-up) →](https://aisoulkeeper.com/kip)** · [Kip's memory map](https://aisoulkeeper.com/kip/memories/) (public — don't share private info)
 
 ## More
 
-- [horon-cli](.agents/skills/horon-cli/SKILL.md) · [horon-circuit](.agents/skills/horon-circuit/SKILL.md) · [horon-plugin](.agents/skills/horon-plugin/SKILL.md): manuals written for your AI
-- **Local visual dashboard**: see [INSTALL.md](docs/INSTALL.md#可选可视化控制台) for how to start it (in Chinese)
+- [How to use memory](.agents/skills/horon-cli/SKILL.md) · [How to wire reminders and guards](.agents/skills/horon-circuit/SKILL.md) · [How to build plugins](.agents/skills/horon-plugin/SKILL.md) (manuals written for your AI)
+- **Local visual dashboard**: [screenshot](docs/images/personal-assistant-map.en.jpg) · [how to start (in Chinese)](docs/INSTALL.md#可选可视化控制台)
 - **License**: Apache-2.0 (products or services offered to outside users must include attribution; see [LICENSE](LICENSE))

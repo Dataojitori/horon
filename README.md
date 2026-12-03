@@ -21,11 +21,7 @@
 
 小心别让老板发现你不在工位，是 AI 在替你上班。
 
-支持 **Claude Code · Codex · Antigravity · OpenCode · DeepSeek Harness**。
-
-**[立即安装 Horon →](#安装)**
-
-> 只用手机或网页端跟 AI 聊天？试试免安装的免费云端记忆服务 **[AISoulKeeper](#云端记忆服务aisoulkeeper)**。
+**[立即安装 Horon →](#安装)** · 只用手机或网页？试试免安装的免费云端 **[AISoulKeeper →](#云端记忆服务aisoulkeeper)**
 
 ---
 
@@ -33,45 +29,25 @@
 
 > 给小林回信前，先看以前的沟通记录。
 
-你只管提要求，AI 自己把它接成一条发信电路。下次它没看记录就要发信，Horon 会在发送工具真正运行前拦住它。
+你只管提要求，AI 自己把这句话接成发信电路。下次 AI 没看记录就要发信，Horon 会在发送前拦住它。
 
 ![蜗牛推着信封去发信，被开关拦住。它回头翻看小林的沟通记录，开关才合上，信封继续往前。](docs/pv/harness-readme/mail-guard-snail.webp)
 
-**不用你写代码。** Horon 安装时就把搭电路的说明书交给了 AI。
-
-<details>
-<summary>Horon 在哪一步拦下发送？</summary>
-
-发送工具还没运行，Horon 就会检查前置条件。读记录和核对邮件都完成后，才放行。
-
-![Hook 监听对话与工具调用，正则初筛，判别模型 Jev 确认语境；命中电路后提醒或拦截工具。](docs/pv/readme/hook-regex-jev.svg)
-
-</details>
+**不用你写代码。** Horon 安装时就把[搭电路的说明书](.agents/skills/horon-circuit/SKILL.md)交给了 AI。
 
 ### 更多电路用法
 
-你提要求，AI 还能用 Horon 搭出这些机关：
-
-- **抓包老毛病**：AI 嘴上答应「记下了」却没写进记忆库，Horon 当场弹提醒抓它去记。
-- **跨对话跑长流程**：让 AI 把招聘对接（筛简历 → 发信 → 等回复）拆成电路；隔几天你开新窗口，AI 看一眼进度就接着办。
-- **物理刹车**：AI 对外发帖一旦带出你的真名或邮箱，没经你当场回同意，Horon 直接卡死发送工具。
-- **批量立规矩（Tag 插件）**：让 AI 把一类活的标准做法（如「写报告必须附原始数据」）做成 Tag 插件；以后 AI 处理同类任务时自动受这套做法约束，漏了步骤直接打回。
+- **抓包老毛病**：AI 说「记下了」却没写进记忆库，Horon 当场弹提醒让它补记。
+- **跨对话跑长流程**：AI 把筛简历、发信、等回复接成电路；隔几天你开新窗口，AI 看一眼进度就接着办。
+- **物理刹车**：AI 对外发帖一旦带出你的真名或邮箱，未经你当场同意，Horon 直接卡死发送工具。
+- **批量立规矩（Tag 插件）**：让 AI 把「写报告必须附原始数据」做成 Tag 插件；以后 AI 漏了这步，Horon 直接打回重做。
 
 ---
 
-## 让 AI 记住你的工作脉络，越用越熟
+## 换个对话，不用从头交代
 
-### 跨对话记忆
-
-项目背景、客户习惯、踩过的坑，按概念与标签分类存好。
-
-**干活时 AI 自己查，开新对话不用再贴一遍背景。**
-
-![个人助手的记忆全景](docs/images/personal-assistant-map.jpg)
-
-### 自适应记忆
-
-AI 常常读完 A 就去查 B？Horon 会学会这个习惯。
+- **跨对话记忆**：项目进度、客户习惯、踩过的坑，AI 按概念和标签存好；干活时 AI 自己查，你开新对话不用重贴背景。
+- **自适应记忆**：AI 常常读完 A 就去查 B？下次 AI 再打开 A，Horon 会直接把 B 递到手边。
 
 ![以前 AI 读完记忆 A 后自己查找 B；学会关联后，打开 A 时 Horon 自动递上 B。](docs/pv/readme/adaptive-memory.svg)
 
@@ -79,17 +55,13 @@ AI 常常读完 A 就去查 B？Horon 会学会这个习惯。
 
 ## 安装
 
-打开电脑上的 Claude Code、Codex 或其他受支持的客户端，把这句话发给 AI：
+Horon 支持 **Claude Code · Codex · Antigravity · OpenCode · DeepSeek Harness**。打开任意客户端，把这句话发给你的 AI：
 
 ```text
 请帮我安装 Horon：阅读 https://raw.githubusercontent.com/Dataojitori/horon/master/docs/INSTALL.md 并照做。
 ```
 
-AI 会自己照着说明装好。要连 AISoulKeeper 云端记忆，可以把 Key 一并交给 AI。
-
-**使用 DeepSeek Harness？** 在「插件」页添加 `horon-harness`，点「立即启用」，然后重启。
-
-[查看完整安装说明 →](docs/INSTALL.md)
+**使用 DeepSeek Harness？** 在「插件」页添加 `horon-harness`，启用后重启。[查看完整安装说明 →](docs/INSTALL.md)
 
 ---
 
@@ -97,28 +69,17 @@ AI 会自己照着说明装好。要连 AISoulKeeper 云端记忆，可以把 Ke
 
 [![AISoulKeeper：一只小幽灵从贴着 SOUL.db 标签的玻璃罐里探出头挥手。Cloud memory for your AI. One memory, shared across every app.](docs/images/aisoulkeeper_600.svg)](https://aisoulkeeper.com)
 
-**给你的 AI 安一个家。** 换个软件，也能带着它一起走。
+**给你的 AI 安一个家。** 这是我们基于开源 Horon 搭建的免费云端记忆服务，你在 ChatGPT、Claude、Gemini、Muse 等网页设置里添上连接器就能用：
 
-**AISoulKeeper** 是我们基于开源 Horon 搭建的免费云端记忆服务。你在 ChatGPT、Claude、Gemini、Muse 等网页设置里添上连接器，一分钟就能接通：
+- **换软件不丢记忆**：你切到哪家模型或客户端，AI 都能带着同一份记忆接着聊；本地 Horon 也能填 Key 同步。
+- **记忆归你所有**：你的记忆装在 `SOUL.db` 里，随时整份下载带走，不锁在大厂账号里。
 
-- **换软件不丢记忆**：你切到哪家模型或软件，那边的 AI 都能带着你的记忆接着聊。
-- **记忆归你所有**：你的记忆装在 `SOUL.db` 里，随时整份下载带走，不会被锁在大厂账号里。
+> 网页端无法挂载本地 Hook；要用发信门禁这类拦截规则，请装上面的本地版 Horon。
 
-| 能力 | Horon（本地客户端） | AISoulKeeper（云端服务） |
-| :--- | :---: | :---: |
-| 跨对话长期记忆 | ✓ | ✓ |
-| 手机与网页端免安装即用 | — | ✓ |
-| 多软件 / 多台电脑共用记忆 | 可填 AISoulKeeper 的 Key 同步 | ✓ |
-| 自动提醒与物理刹车（红石电路） | ✓ | —（网页端无法挂载本地 Hook） |
-
-**[免费给你的 AI 安个家 →](https://aisoulkeeper.com)**
-
-免注册试玩：**[去和大家一起养的公开 AI「Kip」聊聊 →](https://aisoulkeeper.com/kip)**
-
-[查看 Kip 的记忆图谱](https://aisoulkeeper.com/kip/memories/) · Kip 的记忆全网公开，请勿输入个人隐私。
+**[免费给你的 AI 安个家 →](https://aisoulkeeper.com)** · **[免注册和公开 AI「Kip」聊聊 →](https://aisoulkeeper.com/kip)** · [查看 Kip 的记忆图谱](https://aisoulkeeper.com/kip/memories/)（公开记忆，请勿输入隐私）
 
 ## 更多
 
-- [horon-cli](.agents/skills/horon-cli/SKILL.md) · [horon-circuit](.agents/skills/horon-circuit/SKILL.md) · [horon-plugin](.agents/skills/horon-plugin/SKILL.md)：给 AI 看的说明书
-- **本地可视化控制台**：启动方法见 [INSTALL.md](docs/INSTALL.md#可选可视化控制台)
+- [记忆怎么用](.agents/skills/horon-cli/SKILL.md) · [提醒和门禁怎么搭](.agents/skills/horon-circuit/SKILL.md) · [怎么做插件](.agents/skills/horon-plugin/SKILL.md)（给 AI 看的说明书）
+- **本地可视化控制台**：[界面示例](docs/images/personal-assistant-map.jpg) · [启动方法](docs/INSTALL.md#可选可视化控制台)
 - **协议**：Apache-2.0（面向外部用户的产品或服务需署名，详见 [LICENSE](LICENSE)）
