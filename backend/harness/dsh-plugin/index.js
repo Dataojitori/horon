@@ -649,26 +649,70 @@ function registerHooks(ctx, config, muted) {
   })
 }
 
-// Opening reminder: the first step of every session, and the first step after a compaction, gets
-// one notice telling the model to run `horon login` and read the manual. It does not depend on the
-// hooks switch, only on startupReminder (read on every step, so the settings page applies at once).
+// The header every `login` output carries near its top (frontend/cli.py, _format_login); older
+// Horon versions, which a remote server may still run, print it in Chinese.
+const LOGIN_MARKER = /Startup nodes \(Tag boot|启动节点（Tag boot/
+// What dsh's tool-result pruner puts where it cut the middle out of a long result. A pruned
+// login keeps its header but loses the boot nodes in between, so it no longer counts.
+const PRUNED_MARKER = '[... tool result middle pruned ...]'
+
+// Whether the model-visible history of `agent` (what survives compaction) still holds the
+// result of a `horon login` call: the call, and its result with the login output intact.
+function loginInContext(agent) {
+  const messages = agent.session.deriveMessages()
+  const loginCalls = new Set()
+  for (const m of messages) {
+    if (m.role !== 'assistant' || !Array.isArray(m.content)) continue
+    for (const block of m.content) {
+      if (block?.type !== 'tool-call' || block.name !== 'horon') continue
+      let args
+      try {
+        args = JSON.parse(block.arguments)?.args
+      } catch {
+        continue // the model wrote malformed arguments; that call ran no login
+      }
+      if (Array.isArray(args) && args[0] === 'login') loginCalls.add(block.id)
+    }
+  }
+  return messages.some((m) => {
+    if (m.role !== 'tool' || m.isError || !loginCalls.has(m.toolCallId)) return false
+    const text = contentText(m.content)
+    return LOGIN_MARKER.test(text) && !text.includes(PRUNED_MARKER)
+  })
+}
+
+// Opening reminder: one notice telling the model to run `horon login` and read the manual.
+// A session this plugin saw created new (forks included, so each runs its own login) gets it on
+// its first step. Every other first step (a session resumed from disk after a dsh restart or an
+// unload, or an agent that was already running when this plugin loaded) and the first step after
+// a compaction or clear get it only when the context the model sees no longer holds a login
+// result: none was ever run, or compaction summarised or pruned it away. Each agent is checked
+// once per such moment, so turning startupReminder on reaches agents already running only after
+// they restart or compact. It does not depend on the hooks switch.
 function registerReminder(ctx, config, muted) {
-  const started = new Set() // sessions that already got their opening reminder
+  const started = new Set() // agents whose first step has been checked
   const compacted = new Set() // sessions whose context was compacted or cleared since
+  const fresh = new Set() // agents seen created new whose first step has not come yet
   const sidOf = (agent) => (agent?.id == null ? null : String(agent.id))
 
   ctx.on('agent/created', ({ agent, source }) => {
     const sid = sidOf(agent)
-    if (sid && (source === 'compact' || source === 'clear')) compacted.add(sid)
+    if (!sid) return
+    if (source === 'startup') fresh.add(sid)
+    if (source === 'compact' || source === 'clear') compacted.add(sid)
   })
   ctx.on('session/event', (session, event) => {
     const sid = session?.id == null ? null : String(session.id)
-    if (sid && event?.type === 'compaction/end' && !event.data?.error) compacted.add(sid)
+    if (!sid) return
+    // A prune can run on its own, without the summary that ends in compaction/end.
+    if (event?.type === 'compaction/prune') compacted.add(sid)
+    if (event?.type === 'compaction/end' && !event.data?.error) compacted.add(sid)
   })
   ctx.on('agent/disposed', ({ agent }) => {
     const sid = sidOf(agent)
     started.delete(sid)
     compacted.delete(sid)
+    fresh.delete(sid)
   })
   ctx.on('agent/pre-step', async ({ agent }, next) => {
     const decision = await next()
@@ -678,10 +722,12 @@ function registerReminder(ctx, config, muted) {
     if (!due) return decision
     started.add(sid)
     compacted.delete(sid)
+    const isNew = fresh.delete(sid)
     if (vol(config, 'startupReminder') === false) return decision
+    if (!isNew && loginInContext(agent)) return decision
     const skill = path.join(settings(config).root, '.agents', 'skills', 'horon-cli', 'SKILL.md')
     const text =
-      '【Horon】新会话开始（或上下文刚被压缩）。回复用户之前，必须先做两步，哪怕用户的问题很简单：' +
+      '【Horon】这是新会话，或你的上下文里已经没有完整的 Horon 登录结果（比如刚被压缩）。回复用户之前，必须先做两步，哪怕用户的问题很简单：' +
       '① 调用 horon 工具，args: ["login"]，读完输出；② 完整读一遍说明书：' +
       `${skill}。` +
       '之后读写记忆一律用 horon 工具：说明书里的 `python frontend/cli.py <命令>`，就是 horon 工具的 args = <命令> 后面那串，一项一个；' +
