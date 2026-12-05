@@ -33,6 +33,10 @@ You just say what you want, and your AI wires that rule into a circuit. Next tim
 
 ![A snail pushes an envelope toward the send line, and an open switch stops it. It turns back and reads its notes on Lin. The switch closes, and the envelope goes on.](docs/pv/harness-readme/mail-guard-snail.en.webp)
 
+I've replaced my company's entire sales workflow with Horon + Claude Code! Not one client has noticed they're talking to an AI.
+
+![A snail works through one full round in its memory graph: it picks up a lead from the inbox, reads its match check and gets handed the notes on dupes and client preferences; a bell rings and the draft goes to a writer AI; it decides the price, the pitch is reviewed, the switch closes and the email goes out; it sets a 24-hour follow-up alarm and heads back to the inbox.](docs/pv/brain-readme/brain-graph-snail.en.svg)
+
 **You don't need to write any code.** Installing Horon gives your AI [the manual for building circuits](.agents/skills/horon-circuit/SKILL.md).
 
 ### More circuits

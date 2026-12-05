@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horon · 自主大脑图谱</title>
+<style>
+  body { margin: 0; display: grid; min-height: 100vh; place-items: center; background: #eee7d8; }
+  canvas { display: block; width: min(100vw, 960px); height: auto; }
+</style>
+<canvas id="c" width="960" height="540" aria-label="蜗牛顺着大脑图谱里的标签、推荐阅读、提醒和门禁自主完成一轮工作"></canvas>
+<script>
+  // ?px=560 draws the 960×540 scene natively at 560 px wide (sharper text than shrinking a 960 render).
+  (() => {
+    const px = Number(new URLSearchParams(location.search).get('px'));
+    if (!px) return;
+    const c = document.getElementById('c');
+    const s = px / 960;
+    c.width = px;
+    c.height = Math.round(540 * s);
+    c.style.width = px + 'px';
+    const proto = CanvasRenderingContext2D.prototype;
+    const set = proto.setTransform;
+    proto.setTransform = function (a, b, cc, d, e, f) {
+      if (this.canvas !== c || typeof a !== 'number') return set.apply(this, arguments);
+      return set.call(this, a * s, b * s, cc * s, d * s, e * s, f * s);
+    };
+  })();
+</script>
+
+<script src="../snail/anim.js"></script>
+<script src="scene.js"></script>

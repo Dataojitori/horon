@@ -33,6 +33,10 @@
 
 ![蜗牛推着信封去发信，被开关拦住。它回头翻看小林的沟通记录，开关才合上，信封继续往前。](docs/pv/harness-readme/mail-guard-snail.webp)
 
+我已用 Horon + Claude Code 替代了我公司销售的整个工作流！没有客户发现商谈对象是 AI。
+
+![蜗牛在记忆图谱里走完一轮工作：从初筛篮里拿单子，读复审配对时顺带看到查重发和客户偏好；铃铛一响，信派给写稿 AI；定好报价、审过提案，开关才合上，信发出去；最后定好 24 小时跟进闹钟，回到初筛篮。](docs/pv/brain-readme/brain-graph-snail.svg)
+
 **不用你写代码。** Horon 安装时就把[搭电路的说明书](.agents/skills/horon-circuit/SKILL.md)交给了 AI。
 
 ### 更多电路用法
