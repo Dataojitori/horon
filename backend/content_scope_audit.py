@@ -15,7 +15,9 @@ reading, not a list of edits.
 
 from __future__ import annotations
 
+import random
 import zlib
+from datetime import datetime, timezone
 from typing import Any
 
 import numpy as np
@@ -72,6 +74,14 @@ OVERSIZE_ADVICE = ("超长：正文满 {limit} B，压到线下才不再报。�
                    "决定要不要改变你的观点和做法，再删掉重复和不再有用的内容。")
 # One line in the read_concept header when the node being read is 超长.
 OVERSIZE_READ_NOTE = "Size: {size} B，超过 {limit} B 的膨胀线。整理记忆是你自己的事，做完手上的事就整理它。"
+
+# Untouched sample: audit draws UNREAD_SAMPLE random nodes neither read nor edited for
+# UNREAD_DAYS days, so nodes nobody opens any more get looked at again.
+UNREAD_DAYS = 45
+UNREAD_SAMPLE = 10
+UNREAD_ROW = "  [{id}] {name} ({age} days)"
+UNREAD_TEXT = ("[Concepts not read or edited for {days}+ days] {total} concepts, "
+               "{count} picked at random:\n{rows}")
 
 
 def load_name_embeddings(db) -> tuple[list[int], list[str], np.ndarray]:
@@ -302,6 +312,32 @@ def oversize_warning(db, tag_expr: str | None = None, limit: int = OVERSIZE_BYTE
                     for size, n in over)
     return OVERSIZE_TEXT.format(count=len(over), limit=limit, rows=rows,
                                 advice=OVERSIZE_ADVICE.format(limit=limit))
+
+
+def unread_sample(db, days: int = UNREAD_DAYS, count: int = UNREAD_SAMPLE) -> str | None:
+    """Pick `count` random nodes neither read nor edited for `days` days, with how long each has gone untouched.
+
+    Input: an open HoronDB. A node was last touched at the later of its newest read_concept
+    row in cli_audit_log and its updated_at (updated_at starts at creation, so a node never
+    read counts from its last edit or its creation). boot nodes are left out: login expands
+    them every session without logging a read. Read-only.
+    Output: UNREAD_TEXT listing the picked nodes, longest untouched first, or None when no
+    node has gone `days` days untouched.
+    """
+    now = datetime.now(timezone.utc)
+    rows = db.conn.execute(
+        "SELECT c.id, c.name, MAX(IFNULL(MAX(l.timestamp), ''), c.updated_at) FROM concepts c "
+        "LEFT JOIN cli_audit_log l ON l.concept_id = c.id AND l.command = 'read_concept' "
+        "WHERE c.id NOT IN (SELECT concept_id FROM concept_tags WHERE tag = 'boot') GROUP BY c.id"
+    ).fetchall()
+    stale = [(cid, name, (now - datetime.fromisoformat(last)).days) for cid, name, last in rows]
+    stale = [row for row in stale if row[2] >= days]
+    if not stale:
+        return None
+    picked = sorted(random.sample(stale, min(count, len(stale))), key=lambda row: -row[2])
+    return UNREAD_TEXT.format(total=len(stale), days=days, count=len(picked),
+                              rows="\n".join(UNREAD_ROW.format(id=cid, name=name, age=age)
+                                             for cid, name, age in picked))
 
 
 def refresh_audit_coverage(db, tag_expr: str | None = None, preview: int = 10) -> str | None:

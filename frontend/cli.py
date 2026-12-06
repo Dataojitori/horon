@@ -37,6 +37,7 @@ from backend.text_patch import (
 )
 from backend.content_scope_audit import (
     OVERSIZE_BYTES, OVERSIZE_READ_NOTE, audit_concepts, audit_content_bytes, format_report, oversize_warning, refresh_audit_coverage,
+    unread_sample,
 )
 
 # read_concept 推荐块里，当前节点与某条 plain 推荐的书腰相似度达到这个值，就提示考虑合并/改书腰/并 Tag。
@@ -950,7 +951,8 @@ def _dispatch(args, db):
         parts = [db.audit_clusters_report(args.tag),
                  refresh_audit_coverage(db, tag_expr=args.tag),
                  oversize_warning(db, tag_expr=args.tag),
-                 None if args.tag else quiet_sensor_report(db.conn)]
+                 None if args.tag else quiet_sensor_report(db.conn),
+                 None if args.tag else unread_sample(db)]
         return RawOutput("\n\n".join(filter(None, parts)))
 
     elif args.command == "search_keyword":
