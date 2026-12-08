@@ -60,6 +60,10 @@ _ADAPTER_SESSION_VARS = {
     # 而那些 bash 会继承启动 opencode 的父进程环境（比如从 Claude Code 里起的 opencode），
     # 所以它排在其余宿主前面：同时存在时，最内层的宿主是 opencode。
     "HORON_OPENCODE_SESSION_ID": "opencode",
+    # pi 的变量由 Horon 的 pi 扩展设在 pi 进程自己的环境里，pi 起的 bash 都继承它；
+    # 从 Claude Code 等宿主里起的 pi 还带着外层的变量，所以排在它们前面。
+    # opencode 和 pi 互相嵌套时分不清谁在里层，按上面说的暂不处理。
+    "HORON_PI_SESSION_ID": "pi",
     "CLAUDE_CODE_SESSION_ID": "claude-code",
     "CODEX_THREAD_ID": "codex",
     "ANTIGRAVITY_CONVERSATION_ID": "antigravity",
@@ -770,7 +774,7 @@ def _build_parser():
                    help="Regex match pattern for sensor_hook")
     p.add_argument("--tool", default=None,
                    help="Tool name regex for sensor_hook (tool_call/tool_result), full match, case-sensitive, e.g. Bash|bash")
-    p.add_argument("--adapter", choices=["claude-code", "codex", "antigravity", "opencode", "dsh"], default=None,
+    p.add_argument("--adapter", choices=["claude-code", "codex", "antigravity", "opencode", "dsh", "pi"], default=None,
                    help="Limit sensor_hook/tool_guard to this host; omitted means all hosts")
     p.add_argument("--args-pattern", "--args_pattern", dest="args_pattern", default=None,
                    help="Args regex pattern for tool_guard")

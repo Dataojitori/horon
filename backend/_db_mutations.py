@@ -240,7 +240,7 @@ class MutationMixin:
             raise ValueError("match_pattern cannot be empty.")
         _check_regex("match_pattern", match_pattern.strip())
 
-        if adapter is not None and adapter not in ("claude-code", "codex", "antigravity", "opencode", "dsh"):
+        if adapter is not None and adapter not in ("claude-code", "codex", "antigravity", "opencode", "dsh", "pi"):
             raise ValueError(f"Unknown hook adapter: {adapter!r}")
 
         clean_tool = tool.strip() if (tool and event_type in ("tool_call", "tool_result")) else None
@@ -313,7 +313,7 @@ class MutationMixin:
             raise ValueError("tool name cannot be empty.")
         _check_regex("tool", tool.strip())
 
-        if adapter is not None and adapter not in ("claude-code", "codex", "antigravity", "opencode", "dsh"):
+        if adapter is not None and adapter not in ("claude-code", "codex", "antigravity", "opencode", "dsh", "pi"):
             raise ValueError(f"Unknown hook adapter: {adapter!r}")
 
         clean_args = args_pattern.strip() if args_pattern and args_pattern.strip() else None

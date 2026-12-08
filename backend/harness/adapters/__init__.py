@@ -5,6 +5,7 @@ from backend.harness.adapters.claude_code import handle_claude_code
 from backend.harness.adapters.codex import handle_codex
 from backend.harness.adapters.dsh import handle_dsh
 from backend.harness.adapters.opencode import handle_opencode
+from backend.harness.adapters.pi import handle_pi
 
 __all__ = [
     "handle_antigravity",
@@ -12,4 +13,5 @@ __all__ = [
     "handle_codex",
     "handle_dsh",
     "handle_opencode",
+    "handle_pi",
 ]
