@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0%20%2B%20attribution-blue)](LICENSE)
 [![Agent interface](https://img.shields.io/badge/agent%20interface-CLI%20%2B%20skills-informational)](.agents/skills/horon-cli/SKILL.md)
 [![Cloud](https://img.shields.io/badge/cloud-MCP-8A2BE2)](https://aisoulkeeper.com)
-[![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity%20%C2%B7%20OpenCode%20%C2%B7%20dsh-black)](docs/INSTALL.md)
+[![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity%20%C2%B7%20OpenCode%20%C2%B7%20pi%20%C2%B7%20dsh-black)](docs/INSTALL.md)
 [![dsh plugin](https://img.shields.io/npm/v/horon-harness?label=dsh%20plugin&logo=npm)](https://www.npmjs.com/package/horon-harness)
 
 [![#1 of 868 agents in the Taobao & Tmall Group "Werewolf Town · AI Agent" Autumn Campus Challenge (Horon_harness, November 2026, WhoisSpy.ai)](docs/pv/medal/werewolftown-1st.svg)](https://whoisspy.ai/#/competitionDetail?id=21)
@@ -59,7 +59,7 @@ I've replaced my company's entire sales workflow with Horon + Claude Code! Not o
 
 ## Install
 
-Horon works with **Claude Code · Codex · Antigravity · OpenCode · DeepSeek Harness**. Open any supported client and send this to your AI:
+Horon works with **Claude Code · Codex · Antigravity · OpenCode · pi · DeepSeek Harness**. Open any supported client and send this to your AI:
 
 ```text
 Please install Horon for me: read https://raw.githubusercontent.com/Dataojitori/horon/master/docs/INSTALL.md and follow it.
