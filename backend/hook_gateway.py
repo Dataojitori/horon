@@ -52,13 +52,26 @@ from backend.harness.core import (
 logger = logging.getLogger("horon.hook_gateway")
 
 
+def _configure_utf8_stdio() -> None:
+    """将 stdout/stderr 切为 UTF-8，避免 Windows 默认代码页（如 GBK）输出非法 UTF-8 字节或遇特殊字符报错。"""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
 def _read_stdin_payload() -> dict[str, Any]:
     """从标准输入 (stdin) 读取并解析 Hook JSON 数据载荷。"""
+    # 优先按原始字节 UTF-8 解码，避免 Windows GBK 吞掉紧邻中文的反斜杠 \" 导致 JSON 解析失败
     try:
         if not sys.stdin.isatty():
-            content = sys.stdin.read().strip()
+            if hasattr(sys.stdin, "buffer"):
+                content = sys.stdin.buffer.read().decode("utf-8-sig", errors="replace").strip()
+            else:
+                content = sys.stdin.read().strip().lstrip("\ufeff")
             if content:
-                content = content.lstrip("\ufeff")
                 return json.loads(content)
     except Exception as e:
         logger.debug(f"Failed to parse stdin payload: {e}")
@@ -149,6 +162,7 @@ def dispatch_hook(
 
 def main():
     """CLI 入口点。"""
+    _configure_utf8_stdio()
     parser = argparse.ArgumentParser(description="Horon Multi-Environment Hook Gateway")
     parser.add_argument("event", nargs="?", default="", help="Hook Event Name (e.g. PreToolUse, PreInvocation)")
     parser.add_argument(
