@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from dotenv import load_dotenv
 from backend._db_common import OFFLINE_DEV_SESSION_ID
 from backend.db import HoronDB
+from backend.stdio import use_utf8_output
 from frontend.cli import (
     RawOutput,
     _format_list_concepts,
@@ -125,6 +126,7 @@ def _dispatch(args: argparse.Namespace, db: HoronDB):
 
 def main() -> None:
     """Parse args, run one read-only command, print the result."""
+    use_utf8_output()
     parser = _build_parser()
     args = parser.parse_args()
     root = Path(__file__).parent.parent

@@ -50,6 +50,7 @@ from typing import Any
 SCRIPT_DIR = Path(__file__).parent.resolve()
 sys.path.insert(0, str(SCRIPT_DIR))
 
+from backend.stdio import use_utf8_output  # noqa: E402
 import memory_migration as M  # noqa: E402  复用它的只读连接、台账校验与 URI 解析
 
 # ---------------------------------------------------------------------------
@@ -297,6 +298,7 @@ def cmd_undo(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    use_utf8_output()
     parser = argparse.ArgumentParser(
         prog="seed_transitions.py",
         description="用 MCP 的结构关系给 Horon 的跳转推荐灌初始先验（默认 dry-run）",

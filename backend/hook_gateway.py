@@ -39,6 +39,7 @@ from backend.harness.adapters.opencode import handle_opencode
 from backend.harness.adapters.dsh import handle_dsh
 from backend.harness.adapters.pi import handle_pi
 from backend.remote_client import ensure_rules_db, remote_settings
+from backend.stdio import use_utf8_output
 from backend.harness.core import (
     HARNESS_PREFIX,
     drain,
@@ -50,16 +51,6 @@ from backend.harness.core import (
 )
 
 logger = logging.getLogger("horon.hook_gateway")
-
-
-def _configure_utf8_stdio() -> None:
-    """将 stdout/stderr 切为 UTF-8，避免 Windows 默认代码页（如 GBK）输出非法 UTF-8 字节或遇特殊字符报错。"""
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
-            try:
-                stream.reconfigure(encoding="utf-8", errors="replace")
-            except Exception:
-                pass
 
 
 def _read_stdin_payload() -> dict[str, Any]:
@@ -162,7 +153,7 @@ def dispatch_hook(
 
 def main():
     """CLI 入口点。"""
-    _configure_utf8_stdio()
+    use_utf8_output()
     parser = argparse.ArgumentParser(description="Horon Multi-Environment Hook Gateway")
     parser.add_argument("event", nargs="?", default="", help="Hook Event Name (e.g. PreToolUse, PreInvocation)")
     parser.add_argument(

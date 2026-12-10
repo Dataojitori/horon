@@ -28,6 +28,7 @@ from backend.evaluator import parse_on_fire_action
 from backend.harness.core import sync_session
 from backend.hook_hits import hit_summary, quiet_sensor_report
 from backend.models import CompileResult, MutationResult, ReadResult
+from backend.stdio import read_stdin_utf8, use_utf8_output
 from backend.text_patch import (
     MAX_SPANS,
     find_patch_spans,
@@ -484,8 +485,8 @@ def _print(obj):
 
 
 def _read_file(path):
-    """Read file content, strip trailing whitespace."""
-    return Path(path).read_text(encoding="utf-8").rstrip()
+    """Read UTF-8 file content (a leading BOM is dropped), strip trailing whitespace."""
+    return Path(path).read_text(encoding="utf-8-sig").rstrip()
 
 
 def _resolve_text(old, old_file, new, new_file,
@@ -1336,7 +1337,7 @@ def _run_remote(parser, args, remote: remote_client.RemoteSettings) -> int:
     """把这条命令发给服务器执行，打印结果；服务器的规则变了就同步进本地规则库。返回退出码。"""
     batch_text = None
     if args.command == "batch":
-        text = Path(args.file).read_text(encoding="utf-8") if args.file else sys.stdin.read()
+        text = Path(args.file).read_text(encoding="utf-8-sig") if args.file else read_stdin_utf8()
         batch_text = _inline_batch_file_args(parser, text)
         tokens = ["batch", "--all"] if args.all else ["batch"]
     else:
@@ -1369,6 +1370,7 @@ def _run_remote(parser, args, remote: remote_client.RemoteSettings) -> int:
 
 
 def main():
+    use_utf8_output()
     parser = _build_parser()
     args = parser.parse_args()
     root = Path(__file__).parent.parent
@@ -1390,9 +1392,9 @@ def main():
     try:
         if args.command == "batch":
             if args.file:
-                raw_text = Path(args.file).read_text(encoding="utf-8")
+                raw_text = Path(args.file).read_text(encoding="utf-8-sig")
             else:
-                raw_text = sys.stdin.read()
+                raw_text = read_stdin_utf8()
 
             out, err = _run_batch(parser, db, raw_text, args.all)
             sys.stdout.write(out)

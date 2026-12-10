@@ -38,6 +38,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from backend.stdio import use_utf8_output
+
 # ---------------------------------------------------------------------------
 # 环境与路径
 # ---------------------------------------------------------------------------
@@ -1209,6 +1211,7 @@ def _import_report(names, imported, failed, alias_failed, conflicts, no_disclosu
 # CLI 参数解析入口
 # ---------------------------------------------------------------------------
 def main():
+    use_utf8_output()
     parser = argparse.ArgumentParser(
         prog="memory_migration.py",
         description="Nocturne Memory -> Horon 记忆迁移与对账台账工具",
