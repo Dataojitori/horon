@@ -9,7 +9,7 @@ import numpy as np
 from ._db_common import _now, parse_jev_questions, transactional
 from .evaluator import load_active_states
 from .embedding import embed_texts
-from .llm import embedding_dimensions
+from .llm import embedding_dimensions, embedding_model
 from .models import (
     Concept, ComposeMemberDetail, MutationResult, ReadResult,
     TransitionSuggestion,
@@ -582,7 +582,8 @@ class QueryMixin:
             "SELECT c.id, c.name, c.when_to_read, ce.embedding "
             "FROM concept_embeddings ce "
             "JOIN concepts c ON ce.concept_id = c.id "
-            "WHERE c.when_to_read IS NOT NULL AND c.when_to_read != ''"
+            "WHERE c.when_to_read IS NOT NULL AND c.when_to_read != '' AND ce.embedding_model = ?",
+            (embedding_model(),),
         ).fetchall()
 
         if not rows:
@@ -652,8 +653,8 @@ class QueryMixin:
         plain_ids = [r["to_concept_id"] for r in rows if r["role"] == "plain"]
         own = self.conn.execute(
             "SELECT c.role, ce.embedding FROM concepts c "
-            "LEFT JOIN concept_embeddings ce ON ce.concept_id = c.id WHERE c.id = ?",
-            (concept_id,),
+            "LEFT JOIN concept_embeddings ce ON ce.concept_id = c.id AND ce.embedding_model = ? WHERE c.id = ?",
+            (model := embedding_model(), concept_id),
         ).fetchone()
         expected_bytes = embedding_dimensions() * 4
         if (plain_ids and own and own["role"] == "plain"
@@ -662,8 +663,9 @@ class QueryMixin:
             own_vec = own_vec / np.linalg.norm(own_vec)
             ph = ",".join("?" * len(plain_ids))
             for e in self.conn.execute(
-                f"SELECT concept_id, embedding FROM concept_embeddings WHERE concept_id IN ({ph})",
-                plain_ids,
+                f"SELECT concept_id, embedding FROM concept_embeddings "
+                f"WHERE embedding_model = ? AND concept_id IN ({ph})",
+                [model, *plain_ids],
             ).fetchall():
                 if e["embedding"] and len(e["embedding"]) == expected_bytes:
                     v = np.frombuffer(e["embedding"], dtype=np.float32)

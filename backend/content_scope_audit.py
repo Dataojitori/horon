@@ -26,7 +26,7 @@ from backend._db_common import _now
 from backend._db_mutations import audit_content_bytes
 from backend.name_suggest import suggest_names
 from backend.embedding import blob_to_embedding, embed_texts, embedding_to_blob
-from backend.llm import ask_jev, embedding_model
+from backend.llm import ask_jev, embedding_dimensions, embedding_model
 
 
 # A line counts as misplaced when Jev's "move" probability exceeds this.
@@ -90,7 +90,7 @@ def load_name_embeddings(db) -> tuple[list[int], list[str], np.ndarray]:
     Input: an open HoronDB.
     Vectors are stored per name string (concept_name_embeddings.alias -> aliases.alias), and
     a node is looked up by its current primary name. Names with no stored vector, or one
-    from another embedding model, are embedded now (in batches of 64) and written back.
+    from another embedding model or of another length, are embedded now (in batches of 64) and written back.
     Stored and fetched vectors are already unit-length (embed_texts normalises them).
     Output: (ids, names, matrix) where names[i] is the name of node ids[i] and row i of
     matrix is its embedding.
@@ -99,11 +99,11 @@ def load_name_embeddings(db) -> tuple[list[int], list[str], np.ndarray]:
         "SELECT c.id, c.name, e.embedding, e.embedding_model "
         "FROM concepts c LEFT JOIN concept_name_embeddings e ON e.alias = c.name ORDER BY c.id"
     ).fetchall()
-    model = embedding_model()
+    model, expected_bytes = embedding_model(), embedding_dimensions() * 4
     vectors: dict[int, list[float]] = {}
     todo: list[tuple[int, str]] = []
     for r in rows:
-        if r["embedding_model"] == model:
+        if r["embedding_model"] == model and r["embedding"] and len(r["embedding"]) == expected_bytes:
             vectors[r["id"]] = blob_to_embedding(r["embedding"])
         else:
             todo.append((r["id"], r["name"]))
