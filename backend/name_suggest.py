@@ -1,12 +1,12 @@
 """节点起名与检查小助手：根据节点类型（plain / sensor·logic / guard / Tag）和正文，
-请起名模型（backend/llm.py 的 NAMER_MODEL）检查当前名字是否符合起名规则；若现名已合适则维持现名，否则给出候选新名字。
+请起名模型（backend/llm.py 的 namer_model）检查当前名字是否符合起名规则；若现名已合适则维持现名，否则给出候选新名字。
 
 候选只供参考，最终名字由调用方挑选或修改；本模块只读不写库。
 """
 
 from __future__ import annotations
 
-from .llm import NAMER_MODEL, complete_text
+from .llm import complete_text, namer_model
 
 
 def _type_rules(
@@ -120,7 +120,7 @@ def build_prompt(
 
 
 def ask_name(prompt: str) -> str:
-    """Send `prompt` to NAMER_MODEL once (via backend.llm.complete_text) and extract the suggested name.
+    """Send `prompt` to the naming model once (via backend.llm.complete_text) and extract the suggested name.
 
     The model sometimes leaks English reasoning before `name:` or omits the prefix,
     so take the text after the last `name:` if present, otherwise the last non-empty line.
@@ -164,6 +164,6 @@ def suggest_names(db, concept) -> str:
     return (
         f"现名：{node.name}\n"
         f"类型：{type_label}\n"
-        f"{NAMER_MODEL} 的检查与候选（只供参考，挑之前核对是否符合该类型起名规则）：\n"
+        f"{namer_model()} 的检查与候选（只供参考，挑之前核对是否符合该类型起名规则）：\n"
         f"  1. {candidate}"
     )

@@ -9,7 +9,7 @@ import numpy as np
 from ._db_common import _now, parse_jev_questions, transactional
 from .evaluator import load_active_states
 from .embedding import embed_texts
-from .llm import EMBEDDING_DIMENSIONS
+from .llm import embedding_dimensions
 from .models import (
     Concept, ComposeMemberDetail, MutationResult, ReadResult,
     TransitionSuggestion,
@@ -588,7 +588,8 @@ class QueryMixin:
         if not rows:
             return []
 
-        expected_bytes = EMBEDDING_DIMENSIONS * 4
+        dimensions = embedding_dimensions()
+        expected_bytes = dimensions * 4
         valid_rows = []
         valid_blobs = []
         for r in rows:
@@ -601,7 +602,7 @@ class QueryMixin:
             return []
 
         matrix = np.frombuffer(b"".join(valid_blobs), dtype=np.float32).reshape(
-            len(valid_rows), EMBEDDING_DIMENSIONS
+            len(valid_rows), dimensions
         )
         q_vec = np.asarray(query_vec, dtype=np.float32)
         sims = matrix @ q_vec
@@ -654,7 +655,7 @@ class QueryMixin:
             "LEFT JOIN concept_embeddings ce ON ce.concept_id = c.id WHERE c.id = ?",
             (concept_id,),
         ).fetchone()
-        expected_bytes = EMBEDDING_DIMENSIONS * 4
+        expected_bytes = embedding_dimensions() * 4
         if (plain_ids and own and own["role"] == "plain"
                 and own["embedding"] and len(own["embedding"]) == expected_bytes):
             own_vec = np.frombuffer(own["embedding"], dtype=np.float32)

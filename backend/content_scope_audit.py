@@ -26,7 +26,7 @@ from backend._db_common import _now
 from backend._db_mutations import audit_content_bytes
 from backend.name_suggest import suggest_names
 from backend.embedding import blob_to_embedding, embed_texts, embedding_to_blob
-from backend.llm import DECISIONS_ENDPOINT, EMBEDDING_MODEL, JEV_MODEL, openrouter_post
+from backend.llm import ask_jev, embedding_model
 
 
 # A line counts as misplaced when Jev's "move" probability exceeds this.
@@ -99,10 +99,11 @@ def load_name_embeddings(db) -> tuple[list[int], list[str], np.ndarray]:
         "SELECT c.id, c.name, e.embedding, e.embedding_model "
         "FROM concepts c LEFT JOIN concept_name_embeddings e ON e.alias = c.name ORDER BY c.id"
     ).fetchall()
+    model = embedding_model()
     vectors: dict[int, list[float]] = {}
     todo: list[tuple[int, str]] = []
     for r in rows:
-        if r["embedding_model"] == EMBEDDING_MODEL:
+        if r["embedding_model"] == model:
             vectors[r["id"]] = blob_to_embedding(r["embedding"])
         else:
             todo.append((r["id"], r["name"]))
@@ -115,7 +116,7 @@ def load_name_embeddings(db) -> tuple[list[int], list[str], np.ndarray]:
                 "VALUES (?, ?, ?, ?) ON CONFLICT(alias) DO UPDATE SET "
                 "embedding=excluded.embedding, "
                 "embedding_model=excluded.embedding_model, updated_at=excluded.updated_at",
-                [(name, embedding_to_blob(vector), EMBEDDING_MODEL, _now())
+                [(name, embedding_to_blob(vector), model, _now())
                  for (_, name), vector in zip(batch, fetched)],
             )
         vectors.update({cid: vector for (cid, _), vector in zip(batch, fetched)})
@@ -144,15 +145,14 @@ def audit_fingerprint(name: str, content: str | None) -> str:
     return f"{zlib.crc32((name + chr(0) + (content or '')).encode('utf-8')):08x}"
 
 
-def jev_line_verdicts(name: str, content: str, other_names: list[str],
-                      model: str = JEV_MODEL) -> list[dict[str, Any]]:
+def jev_line_verdicts(name: str, content: str, other_names: list[str]) -> list[dict[str, Any]]:
     """Ask Jev, line by line, whether each line belongs under this node's name.
 
     Input: the node's name, its full content, and the similar node names shown as context.
     The request shows Jev the name, the other names and the content with each non-empty
     line labelled "L<n>" (1-based line number), and asks one keep/move question per line.
-    The request goes to OpenRouter's decisions endpoint once; an HTTP or network error is
-    raised (see openrouter_post), and the audit can simply be run again.
+    The request goes to Jev's decisions endpoint once; an HTTP or network error is
+    raised (see backend.llm.ask_jev), and the audit can simply be run again.
     Output: {"n", "text", "move"} for every non-empty line, where "move" is Jev's
     probability that the line should be moved elsewhere.
     """
@@ -172,8 +172,7 @@ def jev_line_verdicts(name: str, content: str, other_names: list[str],
         }
         for n, _ in lines
     }
-    answers = openrouter_post(DECISIONS_ENDPOINT, {"model": model, "state": state, "questions": questions},
-                              timeout=180)["answers"]
+    answers = ask_jev(state, questions, timeout=180)
     return [{"n": n, "text": t, "move": answers[f"L{n}"]["probabilities"]["move"]}
             for n, t in lines]
 

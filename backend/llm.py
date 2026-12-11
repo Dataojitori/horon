@@ -1,18 +1,19 @@
 """Horon 调用外部模型的唯一入口：用哪些模型、怎么调、每次花了多少钱。
 
-模型（都写完整的 OpenRouter 模型 ID）：
-    EMBEDDING_MODEL  书腰的语义向量（search_semantic、补向量）
-    JEV_MODEL        Jev：传感器复核、audit 里的逐行跑题判断
-    NAMER_MODEL      suggest_name 起名
+模型：
+    嵌入   书腰的语义向量（search_semantic、补向量）
+    起名   suggest_name
+    Jev    传感器复核、audit 里的逐行跑题判断
+嵌入、起名走 OpenAI 兼容接口，Jev 走 decisions 接口，各用 .env 的 HORON_{EMBEDDING,NAMER,JEV}_{BASE_URL,API_KEY,MODEL}；
+地址和模型默认在 OpenRouter。key 没设就不发，缺 key 由服务报错。
 
 调用：
-    openrouter_post(url, payload, timeout)    嵌入（EMBEDDINGS_ENDPOINT）和 Jev（DECISIONS_ENDPOINT）
-    complete_text(prompt, kind=...)           让 NAMER_MODEL 回一段文字；有 OPENCODE_GO_API_KEY 走
-                                              OpenCode Go，没有就走 openrouter_post
-openrouter_post 给每个请求加上 ZERO_RETENTION：只路由到零数据留存、不拿请求训练的端点。没有这样的
-端点时 OpenRouter 回 404，宁可失败也不发给会留存的提供方。OpenCode Go 不在这个保证之内。
-换模型前先查它在 OpenRouter 上有没有零留存端点（https://openrouter.ai/api/v1/endpoints/zdr）。
-openrouter_post 收到响应后自己调 record_usage 记账，调用方不用管。
+    fetch_embeddings(texts, timeout)          嵌入，按输入顺序返回向量（归一化在 backend/embedding.py）
+    complete_text(prompt, kind=...)           让起名模型回一段文字
+    ask_jev(state, questions, timeout)        Jev，返回每道题各选项的概率
+地址是 OpenRouter 时请求带上 ZERO_RETENTION：只路由到零数据留存、不拿请求训练的端点；没有这样的端点时 OpenRouter
+回 404，宁可失败也不发给会留存的提供方。换模型前先查它有没有零留存端点（https://openrouter.ai/api/v1/endpoints/zdr）。
+每次调用自己记账，调用方不用管。
 
 记账：用 CostMeter 把一段代码包起来，就能拿到这段代码里所有模型调用的合计：
 
@@ -21,7 +22,7 @@ openrouter_post 收到响应后自己调 record_usage 记账，调用方不用�
     meter.summary()   # {"cost_usd": ..., "input_tokens": ..., "output_tokens": ..., "calls": [...], ...}
 
 美元数优先用提供方在响应里给的 usage.cost（OpenRouter 的嵌入、Jev、聊天都给）。响应里没有 cost 的
-（如 OpenCode Go），按 PRICES_PER_TOKEN 里同一模型 ID 的单价折算；表里也没有这个模型，
+，按 PRICES_PER_TOKEN 里同一模型 ID 的单价折算；表里也没有这个模型，
 cost_usd 记 None，合计里按 0 算，并在 summary 的 unpriced_calls 里数出来——换了模型忘了补单价，
 会在这里露出来，不会悄悄套用别的模型的价格。
 
@@ -32,25 +33,25 @@ from __future__ import annotations
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
-import uuid
 from contextvars import ContextVar
-from typing import Any
+from typing import Any, NamedTuple
 
 # ── 模型与接口 ───────────────────────────────────────────────────────────────
 
-EMBEDDING_MODEL = "qwen/qwen3-embedding-8b"
-EMBEDDING_DIMENSIONS = 1024
-# 嵌入优先用 DeepInfra：同一模型下它的延迟稳定（单条约 1 秒），Nebius 从 1 秒到几十秒不等，
+DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
+DEFAULT_EMBEDDING_MODEL = "qwen/qwen3-embedding-8b"
+DEFAULT_EMBEDDING_DIMENSIONS = 1024
+DEFAULT_NAMER_MODEL = "openai/gpt-6-luna"
+# 嵌入走 OpenRouter 时优先用 DeepInfra：同一模型下它的延迟稳定（单条约 1 秒），Nebius 从 1 秒到几十秒不等，
 # 而 OpenRouter 按延迟排序时仍可能选中 Nebius。DeepInfra 不可用时退到其他零留存端点。
 EMBEDDING_PROVIDER_ORDER = ["DeepInfra"]
-JEV_MODEL = "perplexity/pplx-decider-v1.2"
-NAMER_MODEL = "openai/gpt-6-luna"
+DEFAULT_JEV_BASE_URL = "https://openrouter.ai/api/alpha"
+DEFAULT_JEV_MODEL = "perplexity/pplx-decider-v1.2"
 
-EMBEDDINGS_ENDPOINT = "https://openrouter.ai/api/v1/embeddings"
-DECISIONS_ENDPOINT = "https://openrouter.ai/api/alpha/decisions"
-CHAT_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
-GO_RESPONSES_ENDPOINT = "https://opencode.ai/zen/go/v1/responses"
+# OpenCode Go 等服务不接受 Python-urllib 这类库名做 User-Agent。
+USER_AGENT = "horon"
 
 # 每个 OpenRouter 请求都带上：只走零数据留存（zdr）的端点，并拒绝会拿请求训练的提供方。
 ZERO_RETENTION = {"zdr": True, "data_collection": "deny"}
@@ -61,6 +62,57 @@ ZERO_RETENTION = {"zdr": True, "data_collection": "deny"}
 PRICES_PER_TOKEN: dict[str, dict[str, float]] = {
     "openai/gpt-6-luna": {"input": 0.0000001, "output": 0.0000005},
 }
+
+
+class Endpoint(NamedTuple):
+    """一个模型服务的地址、key（可为空）和模型 ID。"""
+    base_url: str
+    api_key: str
+    model: str
+
+    @property
+    def is_openrouter(self) -> bool:
+        return urllib.parse.urlparse(self.base_url).hostname == "openrouter.ai"
+
+
+def _endpoint(prefix: str, default_model: str, default_base_url: str = DEFAULT_BASE_URL) -> Endpoint:
+    """读 HORON_{prefix}_BASE_URL / _API_KEY / _MODEL，地址和模型没设用默认值。"""
+    def env(name: str) -> str:
+        return os.environ.get(f"HORON_{prefix}_{name}", "").strip()
+
+    return Endpoint((env("BASE_URL") or default_base_url).rstrip("/"), env("API_KEY"), env("MODEL") or default_model)
+
+
+def embedding_endpoint() -> Endpoint:
+    return _endpoint("EMBEDDING", DEFAULT_EMBEDDING_MODEL)
+
+
+def namer_endpoint() -> Endpoint:
+    return _endpoint("NAMER", DEFAULT_NAMER_MODEL)
+
+
+def jev_endpoint() -> Endpoint:
+    return _endpoint("JEV", DEFAULT_JEV_MODEL, DEFAULT_JEV_BASE_URL)
+
+
+def embedding_model() -> str:
+    """当前嵌入模型 ID，存进 concept_embeddings.embedding_model；和它不同的旧向量算过期。"""
+    return embedding_endpoint().model
+
+
+def embedding_dimensions() -> int:
+    """嵌入维度（HORON_EMBEDDING_DIMENSIONS，默认 1024），随请求发出；长度不符的旧向量算过期。"""
+    raw = os.environ.get("HORON_EMBEDDING_DIMENSIONS", "").strip()
+    if not raw:
+        return DEFAULT_EMBEDDING_DIMENSIONS
+    if not raw.isdigit() or int(raw) <= 0:
+        raise RuntimeError(f"HORON_EMBEDDING_DIMENSIONS={raw!r} 要写成正整数")
+    return int(raw)
+
+
+def namer_model() -> str:
+    """起名模型 ID。"""
+    return namer_endpoint().model
 
 # ── 记账 ─────────────────────────────────────────────────────────────────────
 
@@ -131,74 +183,52 @@ def record_usage(kind: str, model: str, usage: Any) -> None:
         cost = tokens_in * price["input"] + tokens_out * price["output"]
     meter.add(kind, model, tokens_in, tokens_out, cost)
 
-
 # ── 调用 ─────────────────────────────────────────────────────────────────────
 
-def openrouter_post(url: str, payload: dict, timeout: int, *, kind: str | None = None) -> dict:
-    """POST a JSON payload to an OpenRouter endpoint, record its cost, and return the decoded reply.
-
-    Input: the endpoint URL, the request payload (its "model" is the full model ID), and a
-    timeout in seconds; `kind` labels the call in the cost record (default: "embedding" /
-    "decision" / "chat" by endpoint). The API key is read from OPENROUTER_API_KEY (surrounding whitespace removed).
-    Raises RuntimeError when the key is unset or blank, and when OpenRouter answers with an
-    HTTP error; that message carries the status and OpenRouter's response body, which says
-    why (bad key, no credit, unknown model, payload too large, no zero-retention endpoint, ...).
-    The payload is sent with "provider" set to ZERO_RETENTION (a caller's own "provider" keys
-    are kept, but zdr and data_collection are always forced).
-    """
-    payload = {**payload, "provider": {**payload.get("provider", {}), **ZERO_RETENTION}}
-    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    if not key:
-        raise RuntimeError(
-            "OPENROUTER_API_KEY not set. "
-            "Add it to .env or set the environment variable.")
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-        method="POST",
-    )
+def _post_json(url: str, payload: dict, api_key: str, timeout: float) -> dict:
+    """POST JSON，返回解码后的回复；key 为空不发 Authorization。HTTP 出错抛 RuntimeError（带状态码和响应正文）。"""
+    headers = {"Content-Type": "application/json", "User-Agent": USER_AGENT}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    req = urllib.request.Request(url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                                 headers=headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            reply = json.loads(resp.read().decode("utf-8"))
+            return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"OpenRouter HTTP {e.code} from {url}: {body}") from e
-    kind = kind or {EMBEDDINGS_ENDPOINT: "embedding", DECISIONS_ENDPOINT: "decision"}.get(url, "chat")
-    record_usage(kind, str(payload.get("model", "")), reply.get("usage"))
-    return reply
+        raise RuntimeError(f"HTTP {e.code} from {url}: {body}") from e
 
 
-def complete_text(prompt: str, *, kind: str, model: str = NAMER_MODEL, timeout: int = 120) -> str:
-    """Send one user prompt to `model` with reasoning turned off, record the cost, return the reply text.
+def fetch_embeddings(texts: list[str], timeout: float = 120) -> list[list[float]]:
+    """一次给几段文字算向量，按输入顺序返回（未归一化）。走 OpenRouter 时带上零留存和 EMBEDDING_PROVIDER_ORDER。"""
+    endpoint = embedding_endpoint()
+    payload: dict[str, Any] = {"model": endpoint.model, "input": texts, "dimensions": embedding_dimensions()}
+    if endpoint.is_openrouter:
+        payload["provider"] = {"order": EMBEDDING_PROVIDER_ORDER, **ZERO_RETENTION}
+    reply = _post_json(f"{endpoint.base_url}/embeddings", payload, endpoint.api_key, timeout)
+    record_usage("embedding", endpoint.model, reply.get("usage"))
+    return [item["embedding"] for item in sorted(reply["data"], key=lambda item: item.get("index", 0))]
 
-    Input: the prompt; `kind` labels the call in the cost record (e.g. "suggest_name");
-    `model` is the full OpenRouter model ID. With OPENCODE_GO_API_KEY set (non-blank) the call goes to
-    OpenCode Go, which names the same model without the vendor prefix ("openai/gpt-6-luna" ->
-    "gpt-6-luna") and is not covered by ZERO_RETENTION; otherwise it goes through openrouter_post.
-    Output: the reply text ("" if the model returned none).
-    Raises RuntimeError if no key is set, and on an HTTP error (the message carries the
-    status and the response body); network errors propagate as raised.
-    """
-    if go_key := os.environ.get("OPENCODE_GO_API_KEY", "").strip():
-        req = urllib.request.Request(
-            GO_RESPONSES_ENDPOINT,
-            data=json.dumps({"model": model.split("/", 1)[-1], "input": prompt,
-                             "reasoning": {"effort": "none"}}).encode(),
-            # OpenCode Go 要求自定 User-Agent 和每段对话一个 x-opencode-session
-            headers={"Authorization": "Bearer " + go_key, "Content-Type": "application/json",
-                     "User-Agent": "horon-namer/1.0", "x-opencode-session": str(uuid.uuid4())})
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                data = json.load(r)
-        except urllib.error.HTTPError as e:
-            body = e.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"OpenCode Go HTTP {e.code} from {GO_RESPONSES_ENDPOINT}: {body}") from e
-        record_usage(kind, model, data.get("usage"))
-        return "".join(c.get("text", "") for o in data.get("output", []) if o.get("type") == "message"
-                       for c in o.get("content", []))
-    data = openrouter_post(CHAT_ENDPOINT, {
-        "model": model, "reasoning": {"effort": "none"},
-        "messages": [{"role": "user", "content": prompt}],
-    }, timeout, kind=kind)
+
+def ask_jev(state: str, questions: dict[str, Any], timeout: float) -> dict[str, Any]:
+    """把一组选择题发给 Jev，返回 answers：{题目键: {"probabilities": {选项: 概率}}}。走 OpenRouter 时带上零留存。"""
+    endpoint = jev_endpoint()
+    payload: dict[str, Any] = {"model": endpoint.model, "state": state, "questions": questions}
+    if endpoint.is_openrouter:
+        payload["provider"] = dict(ZERO_RETENTION)
+    reply = _post_json(f"{endpoint.base_url}/decisions", payload, endpoint.api_key, timeout)
+    record_usage("decision", endpoint.model, reply.get("usage"))
+    return reply["answers"]
+
+
+def complete_text(prompt: str, *, kind: str, timeout: float = 120) -> str:
+    """把提示词发给起名模型，返回回复文字；kind 是记账标签。走 OpenRouter 时关推理并带上零留存。"""
+    endpoint = namer_endpoint()
+    payload: dict[str, Any] = {"model": endpoint.model, "messages": [{"role": "user", "content": prompt}]}
+    if endpoint.is_openrouter:
+        payload["reasoning"] = {"effort": "none"}
+        payload["provider"] = dict(ZERO_RETENTION)
+    data = _post_json(f"{endpoint.base_url}/chat/completions", payload, endpoint.api_key, timeout)
+    record_usage(kind, endpoint.model, data.get("usage"))
     return data["choices"][0]["message"]["content"] or ""

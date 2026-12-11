@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import struct
 
-from .llm import EMBEDDING_DIMENSIONS, EMBEDDING_MODEL, EMBEDDING_PROVIDER_ORDER, EMBEDDINGS_ENDPOINT, openrouter_post
+from .llm import embedding_dimensions, embedding_model, fetch_embeddings
 
 
 def embedding_to_blob(emb: list[float] | None) -> bytes | None:
@@ -24,26 +24,22 @@ def blob_to_embedding(blob: bytes | None) -> list[float] | None:
 
 
 def embed_texts(texts: list[str], timeout: int = 120) -> list[list[float]]:
-    """Embed several texts in one OpenRouter request.
+    """Embed several texts in one request to the current embedding model (backend/llm.py).
 
     Input: non-empty texts; timeout in seconds for the whole request.
-    Output: one unit-length EMBEDDING_DIMENSIONS-dim vector per text, in input order.
+    Output: one unit-length vector per text, in input order, each embedding_dimensions() long.
     Raises if the API key is missing, the request fails, or the response is malformed.
     """
-    data = openrouter_post(EMBEDDINGS_ENDPOINT, {
-        "model": EMBEDDING_MODEL,
-        "input": texts,
-        "dimensions": EMBEDDING_DIMENSIONS,
-        "provider": {"order": EMBEDDING_PROVIDER_ORDER},
-    }, timeout)["data"]
-    vectors = [item["embedding"] for item in sorted(data, key=lambda item: item["index"])]
+    vectors = fetch_embeddings(texts, timeout)
     if len(vectors) != len(texts):
         raise ValueError(f"Got {len(vectors)} embeddings for {len(texts)} texts")
 
+    dimensions = embedding_dimensions()
     normalised = []
     for vector in vectors:
-        if not isinstance(vector, list) or len(vector) != EMBEDDING_DIMENSIONS:
-            raise ValueError(f"Unexpected embedding shape (expected {EMBEDDING_DIMENSIONS} floats)")
+        if not isinstance(vector, list) or len(vector) != dimensions:
+            raise ValueError(f"Unexpected embedding shape (expected {dimensions} floats, got {len(vector)}); "
+                             "check HORON_EMBEDDING_DIMENSIONS against what the model supports")
         norm = math.sqrt(sum(x * x for x in vector))
         normalised.append([float(x) / norm for x in vector])
     return normalised
@@ -62,6 +58,7 @@ def sync_embeddings(db_instance, items: list[tuple[int, str]], timeout: int = 30
     from ._db_common import _now
     if not items:
         return 0
+    model = embedding_model()
     vectors = embed_texts([text for _, text in items], timeout=timeout)
     written = 0
     # We are outside the main transaction lock now, so a quick new transaction is safe.
@@ -78,7 +75,7 @@ def sync_embeddings(db_instance, items: list[tuple[int, str]], timeout: int = 30
                     embedding_model=excluded.embedding_model,
                     updated_at=excluded.updated_at
                 """,
-                (embedding_to_blob(vector), EMBEDDING_MODEL, _now(), concept_id, text)
+                (embedding_to_blob(vector), model, _now(), concept_id, text)
             )
             written += cursor.rowcount
     return written

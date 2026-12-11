@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Iterator, NamedTuple
 
 from backend.embedding import sync_embeddings
-from backend.llm import EMBEDDING_MODEL, CostMeter
+from backend.llm import CostMeter, embedding_model
 
 logger = logging.getLogger("horon.integrity")
 
@@ -67,14 +67,14 @@ def stale_embeddings(db) -> list[tuple[int, str]]:
 
     Input: an open HoronDB.
     Output: (id, when_to_read) for every node with a non-empty when_to_read that has no
-    row in concept_embeddings, or whose row was made by a model other than EMBEDDING_MODEL.
+    row in concept_embeddings, or whose row was made by a model other than embedding_model().
     """
     rows = db.conn.execute(
         "SELECT c.id, c.when_to_read FROM concepts c "
         "LEFT JOIN concept_embeddings ce ON c.id = ce.concept_id "
         "WHERE c.when_to_read IS NOT NULL AND c.when_to_read != '' "
         "AND (ce.embedding IS NULL OR ce.embedding_model IS NOT ?)",
-        (EMBEDDING_MODEL,),
+        (embedding_model(),),
     ).fetchall()
     return [(r["id"], r["when_to_read"]) for r in rows]
 
@@ -204,7 +204,7 @@ if __name__ == "__main__":
 
     from backend.db import HoronDB, database_exists
 
-    # 不靠从启动它的进程继承 OPENROUTER_API_KEY：手动跑、或由没读过 .env 的进程拉起时也能嵌。
+    # 不靠从启动它的进程继承 HORON_EMBEDDING_* 等模型设置：手动跑、或由没读过 .env 的进程拉起时也能嵌。
     load_dotenv(_PROJECT_ROOT / ".env")
     parser = argparse.ArgumentParser(description="Embed every node whose when_to_read has no current embedding.")
     parser.add_argument("--db", required=True, help="database file to repair")
