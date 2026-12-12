@@ -68,14 +68,18 @@ def stale_embeddings(db) -> list[tuple[int, str]]:
     Input: an open HoronDB.
     Output: (id, when_to_read) for every node with a non-empty when_to_read that has no
     row in concept_embeddings, or whose row was made by a model other than embedding_model(),
-    or whose vector is not embedding_dimensions() long.
+    or whose vector is not embedding_dimensions() long. When that is None (the model's native
+    length) the length is not compared: one model always returns the same length.
     """
+    dimensions = embedding_dimensions()
+    expected_bytes = dimensions * 4 if dimensions is not None else None
     rows = db.conn.execute(
         "SELECT c.id, c.when_to_read FROM concepts c "
         "LEFT JOIN concept_embeddings ce ON c.id = ce.concept_id "
         "WHERE c.when_to_read IS NOT NULL AND c.when_to_read != '' "
-        "AND (ce.embedding IS NULL OR ce.embedding_model IS NOT ? OR length(ce.embedding) != ?)",
-        (embedding_model(), embedding_dimensions() * 4),
+        "AND (ce.embedding IS NULL OR ce.embedding_model IS NOT ? "
+        "OR (? IS NOT NULL AND length(ce.embedding) != ?))",
+        (embedding_model(), expected_bytes, expected_bytes),
     ).fetchall()
     return [(r["id"], r["when_to_read"]) for r in rows]
 

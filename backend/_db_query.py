@@ -589,7 +589,8 @@ class QueryMixin:
         if not rows:
             return []
 
-        dimensions = embedding_dimensions()
+        # embed_texts 已保证查询向量的长度对；库里长度不同的向量不可比，跳过
+        dimensions = len(query_vec)
         expected_bytes = dimensions * 4
         valid_rows = []
         valid_blobs = []
@@ -656,9 +657,12 @@ class QueryMixin:
             "LEFT JOIN concept_embeddings ce ON ce.concept_id = c.id AND ce.embedding_model = ? WHERE c.id = ?",
             (model := embedding_model(), concept_id),
         ).fetchone()
-        expected_bytes = embedding_dimensions() * 4
+        # 维度用模型原生长度（None）时没有设定值可比，以当前节点自己的向量长度为准
+        dimensions = embedding_dimensions()
+        own_blob = own["embedding"] if own else None
+        expected_bytes = dimensions * 4 if dimensions is not None else len(own_blob or b"")
         if (plain_ids and own and own["role"] == "plain"
-                and own["embedding"] and len(own["embedding"]) == expected_bytes):
+                and own_blob and len(own_blob) == expected_bytes):
             own_vec = np.frombuffer(own["embedding"], dtype=np.float32)
             own_vec = own_vec / np.linalg.norm(own_vec)
             ph = ",".join("?" * len(plain_ids))

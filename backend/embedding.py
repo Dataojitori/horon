@@ -27,7 +27,8 @@ def embed_texts(texts: list[str], timeout: int = 120) -> list[list[float]]:
     """Embed several texts in one request to the current embedding model (backend/llm.py).
 
     Input: non-empty texts; timeout in seconds for the whole request.
-    Output: one unit-length vector per text, in input order, each embedding_dimensions() long.
+    Output: one unit-length vector per text, in input order. Each is embedding_dimensions() long;
+    when that is None (the model's native length), all vectors of the request just have the same length.
     Raises if the API key is missing, the request fails, or the response is malformed.
     """
     vectors = fetch_embeddings(texts, timeout)
@@ -35,10 +36,13 @@ def embed_texts(texts: list[str], timeout: int = 120) -> list[list[float]]:
         raise ValueError(f"Got {len(vectors)} embeddings for {len(texts)} texts")
 
     dimensions = embedding_dimensions()
+    if dimensions is None and vectors and isinstance(vectors[0], list):
+        dimensions = len(vectors[0])
     normalised = []
     for vector in vectors:
-        if not isinstance(vector, list) or len(vector) != dimensions:
-            raise ValueError(f"Unexpected embedding shape (expected {dimensions} floats, got {len(vector)}); "
+        if not isinstance(vector, list) or not vector or len(vector) != dimensions:
+            got = len(vector) if isinstance(vector, list) else type(vector).__name__
+            raise ValueError(f"Unexpected embedding shape (expected {dimensions} floats, got {got}); "
                              "check HORON_EMBEDDING_DIMENSIONS against what the model supports")
         norm = math.sqrt(sum(x * x for x in vector))
         normalised.append([float(x) / norm for x in vector])

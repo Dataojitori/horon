@@ -100,11 +100,17 @@ def embedding_model() -> str:
     return embedding_endpoint().model
 
 
-def embedding_dimensions() -> int:
-    """嵌入维度（HORON_EMBEDDING_DIMENSIONS，默认 1024），随请求发出；长度不符的旧向量算过期。"""
+def embedding_dimensions() -> int | None:
+    """嵌入维度。None 表示用模型原生的长度。
+
+    设了 HORON_EMBEDDING_DIMENSIONS 就用它。没设时：用默认模型（DEFAULT_EMBEDDING_MODEL）则是
+    DEFAULT_EMBEDDING_DIMENSIONS，两者是一套默认配置；换了别的模型则返回 None。
+    不是 None 时随请求发出 dimensions，返回的向量必须是这个长度，长度不符的旧向量算过期。
+    None 时请求不带 dimensions：有的服务对不支持截断的模型会拒绝这个字段（如 vLLM 上的 bge-m3 回 400）。
+    """
     raw = os.environ.get("HORON_EMBEDDING_DIMENSIONS", "").strip()
     if not raw:
-        return DEFAULT_EMBEDDING_DIMENSIONS
+        return DEFAULT_EMBEDDING_DIMENSIONS if embedding_model() == DEFAULT_EMBEDDING_MODEL else None
     if not raw.isdigit() or int(raw) <= 0:
         raise RuntimeError(f"HORON_EMBEDDING_DIMENSIONS={raw!r} 要写成正整数")
     return int(raw)
@@ -201,9 +207,12 @@ def _post_json(url: str, payload: dict, api_key: str, timeout: float) -> dict:
 
 
 def fetch_embeddings(texts: list[str], timeout: float = 120) -> list[list[float]]:
-    """一次给几段文字算向量，按输入顺序返回（未归一化）。走 OpenRouter 时带上零留存和 EMBEDDING_PROVIDER_ORDER。"""
+    """一次给几段文字算向量，按输入顺序返回（未归一化）。embedding_dimensions() 不是 None 时才带 dimensions。
+    走 OpenRouter 时带上零留存和 EMBEDDING_PROVIDER_ORDER。"""
     endpoint = embedding_endpoint()
-    payload: dict[str, Any] = {"model": endpoint.model, "input": texts, "dimensions": embedding_dimensions()}
+    payload: dict[str, Any] = {"model": endpoint.model, "input": texts}
+    if (dimensions := embedding_dimensions()) is not None:
+        payload["dimensions"] = dimensions
     if endpoint.is_openrouter:
         payload["provider"] = {"order": EMBEDDING_PROVIDER_ORDER, **ZERO_RETENTION}
     reply = _post_json(f"{endpoint.base_url}/embeddings", payload, endpoint.api_key, timeout)
