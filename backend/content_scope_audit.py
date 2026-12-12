@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import random
 import zlib
+from collections import Counter
 from datetime import datetime, timezone
 from typing import Any
 
@@ -26,7 +27,7 @@ from backend._db_common import _now
 from backend._db_mutations import audit_content_bytes
 from backend.name_suggest import suggest_names
 from backend.embedding import blob_to_embedding, embed_texts, embedding_to_blob
-from backend.llm import DECISIONS_ENDPOINT, EMBEDDING_MODEL, JEV_MODEL, openrouter_post
+from backend.llm import ask_jev, embedding_dimensions, embedding_model
 
 
 # A line counts as misplaced when Jev's "move" probability exceeds this.
@@ -90,7 +91,10 @@ def load_name_embeddings(db) -> tuple[list[int], list[str], np.ndarray]:
     Input: an open HoronDB.
     Vectors are stored per name string (concept_name_embeddings.alias -> aliases.alias), and
     a node is looked up by its current primary name. Names with no stored vector, or one
-    from another embedding model, are embedded now (in batches of 64) and written back.
+    from another embedding model or of another length, are embedded now (in batches of 64) and written back.
+    When embedding_dimensions() is None (the model's native length) there is no set length: the most
+    common stored length counts, and if freshly fetched vectors come back with another length (the
+    dimension setting was changed), stored vectors of the old length are fetched again too.
     Stored and fetched vectors are already unit-length (embed_texts normalises them).
     Output: (ids, names, matrix) where names[i] is the name of node ids[i] and row i of
     matrix is its embedding.
@@ -99,26 +103,40 @@ def load_name_embeddings(db) -> tuple[list[int], list[str], np.ndarray]:
         "SELECT c.id, c.name, e.embedding, e.embedding_model "
         "FROM concepts c LEFT JOIN concept_name_embeddings e ON e.alias = c.name ORDER BY c.id"
     ).fetchall()
+    model, dimensions = embedding_model(), embedding_dimensions()
+    stored = {r["id"]: r["embedding"] for r in rows if r["embedding_model"] == model and r["embedding"]}
+    if dimensions is not None:
+        expected_bytes = dimensions * 4
+    else:
+        lengths = Counter(len(blob) for blob in stored.values())
+        expected_bytes = lengths.most_common(1)[0][0] if lengths else None
     vectors: dict[int, list[float]] = {}
     todo: list[tuple[int, str]] = []
     for r in rows:
-        if r["embedding_model"] == EMBEDDING_MODEL:
-            vectors[r["id"]] = blob_to_embedding(r["embedding"])
+        if r["id"] in stored and len(stored[r["id"]]) == expected_bytes:
+            vectors[r["id"]] = blob_to_embedding(stored[r["id"]])
         else:
             todo.append((r["id"], r["name"]))
-    for start in range(0, len(todo), 64):
-        batch = todo[start:start + 64]
-        fetched = embed_texts([name for _, name in batch])
-        with db.conn:
-            db.conn.executemany(
-                "INSERT INTO concept_name_embeddings (alias, embedding, embedding_model, updated_at) "
-                "VALUES (?, ?, ?, ?) ON CONFLICT(alias) DO UPDATE SET "
-                "embedding=excluded.embedding, "
-                "embedding_model=excluded.embedding_model, updated_at=excluded.updated_at",
-                [(name, embedding_to_blob(vector), EMBEDDING_MODEL, _now())
-                 for (_, name), vector in zip(batch, fetched)],
-            )
-        vectors.update({cid: vector for (cid, _), vector in zip(batch, fetched)})
+
+    def embed_and_store(items: list[tuple[int, str]]) -> None:
+        for start in range(0, len(items), 64):
+            batch = items[start:start + 64]
+            fetched = embed_texts([name for _, name in batch])
+            with db.conn:
+                db.conn.executemany(
+                    "INSERT INTO concept_name_embeddings (alias, embedding, embedding_model, updated_at) "
+                    "VALUES (?, ?, ?, ?) ON CONFLICT(alias) DO UPDATE SET "
+                    "embedding=excluded.embedding, "
+                    "embedding_model=excluded.embedding_model, updated_at=excluded.updated_at",
+                    [(name, embedding_to_blob(vector), model, _now())
+                     for (_, name), vector in zip(batch, fetched)],
+                )
+            vectors.update({cid: vector for (cid, _), vector in zip(batch, fetched)})
+
+    embed_and_store(todo)
+    if dimensions is None and todo:
+        fresh_len = len(vectors[todo[0][0]])
+        embed_and_store([(r["id"], r["name"]) for r in rows if len(vectors[r["id"]]) != fresh_len])
     ids = [r["id"] for r in rows]
     matrix = np.array([vectors[cid] for cid in ids], dtype=np.float32)
     return ids, [r["name"] for r in rows], matrix
@@ -144,15 +162,14 @@ def audit_fingerprint(name: str, content: str | None) -> str:
     return f"{zlib.crc32((name + chr(0) + (content or '')).encode('utf-8')):08x}"
 
 
-def jev_line_verdicts(name: str, content: str, other_names: list[str],
-                      model: str = JEV_MODEL) -> list[dict[str, Any]]:
+def jev_line_verdicts(name: str, content: str, other_names: list[str]) -> list[dict[str, Any]]:
     """Ask Jev, line by line, whether each line belongs under this node's name.
 
     Input: the node's name, its full content, and the similar node names shown as context.
     The request shows Jev the name, the other names and the content with each non-empty
     line labelled "L<n>" (1-based line number), and asks one keep/move question per line.
-    The request goes to OpenRouter's decisions endpoint once; an HTTP or network error is
-    raised (see openrouter_post), and the audit can simply be run again.
+    The request goes to Jev's decisions endpoint once; an HTTP or network error is
+    raised (see backend.llm.ask_jev), and the audit can simply be run again.
     Output: {"n", "text", "move"} for every non-empty line, where "move" is Jev's
     probability that the line should be moved elsewhere.
     """
@@ -172,8 +189,7 @@ def jev_line_verdicts(name: str, content: str, other_names: list[str],
         }
         for n, _ in lines
     }
-    answers = openrouter_post(DECISIONS_ENDPOINT, {"model": model, "state": state, "questions": questions},
-                              timeout=180)["answers"]
+    answers = ask_jev(state, questions, timeout=180)
     return [{"n": n, "text": t, "move": answers[f"L{n}"]["probabilities"]["move"]}
             for n, t in lines]
 
