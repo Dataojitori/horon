@@ -148,6 +148,13 @@ def _stringify_tool_result(payload: dict[str, Any]) -> str:
     return body
 
 
+def as_context_json(event_name: str, stdout: Any) -> Any:
+    """把纯文本提醒包成 hookSpecificOutput.additionalContext，给不认纯文本 stdout 的兼容宿主用。"""
+    if isinstance(stdout, str) and stdout:
+        return {"hookSpecificOutput": {"hookEventName": event_name, "additionalContext": stdout}}
+    return stdout
+
+
 def handle_claude_code(
     event_name: str,
     payload: dict[str, Any],

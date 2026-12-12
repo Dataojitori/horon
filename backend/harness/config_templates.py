@@ -1,7 +1,7 @@
 """
 Horon Harness Configuration Generators for Various Environments.
 
-提供 Antigravity、Claude Code、OpenAI Codex、Qoder 等环境的 Hook 配置文件生成模板。
+提供 Antigravity、Claude Code、OpenAI Codex、Qoder、ZCode 等环境的 Hook 配置文件生成模板。
 """
 
 from __future__ import annotations
@@ -188,5 +188,29 @@ def get_qoder_hooks_config(command_prefix: str = "python run_gateway.py --adapte
             "PostToolUseFailure": entry("PostToolUseFailure", matcher="*"),
             "Stop": entry("Stop"),
             "QueryEnd": entry("QueryEnd", matcher="abort|max_turns|error|repeated_tool_call_denied", timeout=15),
+        }
+    }
+
+
+def get_zcode_hooks_config(command_prefix: str = "python run_gateway.py --adapter zcode") -> dict[str, Any]:
+    """生成 ZCode 的 ~/.zcode/cli/config.json hooks 配置。command_prefix 要用绝对路径。"""
+
+    def entry(event: str, matcher: str | None = None) -> list[dict[str, Any]]:
+        group: dict[str, Any] = {"hooks": [{"type": "command", "command": f"{command_prefix} {event}"}]}
+        if matcher is not None:
+            group = {"matcher": matcher, **group}
+        return [group]
+
+    return {
+        "hooks": {
+            "enabled": True,
+            "events": {
+                "SessionStart": entry("SessionStart"),
+                "UserPromptSubmit": entry("UserPromptSubmit"),
+                "PreToolUse": entry("PreToolUse", matcher="*"),
+                "PostToolUse": entry("PostToolUse", matcher="*"),
+                "PostToolUseFailure": entry("PostToolUseFailure", matcher="*"),
+                "Stop": entry("Stop"),
+            },
         }
     }

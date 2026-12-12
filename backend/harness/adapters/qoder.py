@@ -15,7 +15,7 @@ import shlex
 from typing import Any
 
 from backend.db import HoronDB
-from backend.harness.adapters.claude_code import handle_claude_code
+from backend.harness.adapters.claude_code import as_context_json, handle_claude_code
 from backend.harness.core import end_turn, sync_session
 
 ADAPTER = "qoder"
@@ -38,8 +38,8 @@ def handle_qoder(
 
     exit_code, stdout, stderr = handle_claude_code(event_name, payload, db, adapter=ADAPTER)
 
-    if event_name in ("SessionStart", "UserPromptSubmit") and isinstance(stdout, str) and stdout:
-        return exit_code, {"hookSpecificOutput": {"hookEventName": event_name, "additionalContext": stdout}}, stderr
+    if event_name in ("SessionStart", "UserPromptSubmit"):
+        return exit_code, as_context_json(event_name, stdout), stderr
 
     if event_name == "Stop" and isinstance(stdout, dict) and stdout.get("decision") == "block":
         return 2, None, f"{stdout.get('reason', '')}\n"

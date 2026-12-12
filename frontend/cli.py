@@ -67,6 +67,8 @@ _ADAPTER_SESSION_VARS = {
     "HORON_PI_SESSION_ID": "pi",
     # Horon 的 Qoder 适配器在 SessionStart 写进 QODER_ENV_FILE；排在 Claude Code 前面，嵌套启动时取内层。
     "HORON_QODER_SESSION_ID": "qoder",
+    # 排在 Claude Code 前面，嵌套启动时取内层。
+    "ZCODE_SESSION_ID": "zcode",
     "CLAUDE_CODE_SESSION_ID": "claude-code",
     "CODEX_THREAD_ID": "codex",
     "ANTIGRAVITY_CONVERSATION_ID": "antigravity",
@@ -777,7 +779,7 @@ def _build_parser():
                    help="Regex match pattern for sensor_hook")
     p.add_argument("--tool", default=None,
                    help="Tool name regex for sensor_hook (tool_call/tool_result), full match, case-sensitive, e.g. Bash|bash")
-    p.add_argument("--adapter", choices=["claude-code", "codex", "antigravity", "opencode", "dsh", "pi", "qoder"], default=None,
+    p.add_argument("--adapter", choices=["claude-code", "codex", "antigravity", "opencode", "dsh", "pi", "qoder", "zcode"], default=None,
                    help="Limit sensor_hook/tool_guard to this host; omitted means all hosts")
     p.add_argument("--args-pattern", "--args_pattern", dest="args_pattern", default=None,
                    help="Args regex pattern for tool_guard")
