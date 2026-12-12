@@ -4,7 +4,7 @@
 
 ## 0. 先问清楚
 
-- 你是哪种 Agent：Claude Code、Codex、Antigravity、OpenCode、pi，还是 DeepSeek Harness（dsh）？是 dsh 的话（系统提示词开头写着 powered by DeepSeek Harness，或你的工具列表里有 `plugin_manager`），直接跳到下面「DeepSeek Harness（dsh）」一节，只做那一节。
+- 你是哪种 Agent：Claude Code、Codex、Antigravity、OpenCode、pi、Qoder、ZCode，还是 DeepSeek Harness（dsh）？是 dsh 的话（系统提示词开头写着 powered by DeepSeek Harness，或你的工具列表里有 `plugin_manager`），直接跳到下面「DeepSeek Harness（dsh）」一节，只做那一节。
 - 用户想把 Horon 放在哪个目录（默认 `~/horon`）？
 - 用户有没有 OpenRouter API key？没有也能装，只是 `search_semantic`（按场景语义检索）不可用。
 - 钩子想全局生效（所有项目都用 Horon），还是只在某一个项目里生效？
@@ -60,6 +60,8 @@ cd <HORON_DIR>
 | :--- | :--- | :--- | :--- |
 | Claude Code | `get_claude_code_hooks_config` | `claude-code` | `~/.claude/settings.json`（全局）或 `<项目>/.claude/settings.json` 的 `hooks` 字段 |
 | Codex | `get_codex_hooks_config` | `codex` | `~/.codex/hooks.json`（全局）或 `<项目>/.codex/hooks.json`。钩子写好后要经用户信任才会生效：命令行版 Codex 首次运行时会弹出确认；ChatGPT 桌面版不会自动弹出，需要提醒用户去「设置」的钩子页面里手动信任 Horon 的钩子。写在项目里的 `.codex/hooks.json`，要这个项目本身已被信任才会加载；以后重新生成配置，钩子内容一变就要重新信任 |
+| Qoder、Qoder CLI | `get_qoder_hooks_config` | `qoder` | `~/.qoder/settings.json`（全局；Qoder CN 是 `~/.qoder-cn/settings.json`）或 `<项目>/.qoder/settings.json` 的 `hooks` 字段，项目级要先信任项目。改完新开会话生效。不支持 Qoder IDE 和 JetBrains 插件 |
+| ZCode | `get_zcode_hooks_config` | `zcode` | `~/.zcode/cli/config.json`（全局）或 `<项目>/.zcode/config.json`，合并进 `hooks` 字段。工作区钩子要在「设置 → 钩子」里点「信任」。改完新开会话生效 |
 | Antigravity | `get_antigravity_hooks_config` | `antigravity` | `~/.gemini/config/hooks.json`（全局，App/IDE 与 CLI 都读）或 `<项目>/.agents/hooks.json`（项目需被信任）。命令在 hooks.json 所在目录下执行，所以要写绝对路径；全局和项目两份不要同时留，否则在该项目里每个事件会触发两次 |
 
 **合并，不要覆盖**：用户原有的钩子要保留，把 Horon 的条目加进去。改之前先把原文件给用户看一眼。如果你不确定自己这个版本的配置文件在哪，请查阅你自己的官方文档，不要猜。
