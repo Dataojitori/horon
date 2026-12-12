@@ -1,7 +1,7 @@
 """
 Horon Harness Configuration Generators for Various Environments.
 
-提供 Antigravity、Claude Code、OpenAI Codex 等环境的 Hook 配置文件生成模板。
+提供 Antigravity、Claude Code、OpenAI Codex、Qoder 等环境的 Hook 配置文件生成模板。
 """
 
 from __future__ import annotations
@@ -163,4 +163,30 @@ def get_codex_hooks_config(command_prefix: str = "python run_gateway.py --adapte
             "Stop": entry("Stop", "Horon evaluating turn completion", timeout=30),
             "Interrupt": entry("Interrupt", "Horon resetting interrupted turn", timeout=3),
         },
+    }
+
+
+def get_qoder_hooks_config(command_prefix: str = "python run_gateway.py --adapter qoder") -> dict[str, Any]:
+    """生成 Qoder / Qoder CLI 的 settings.json hooks 配置。command_prefix 要用绝对路径。
+
+    QueryEnd 只接非正常结束（打断、出错），用来熄灭 turn 传感器；超时 15 秒是 Qoder 允许的上限。
+    """
+
+    def entry(event: str, matcher: str | None = None, **extra: Any) -> list[dict[str, Any]]:
+        hook: dict[str, Any] = {"type": "command", "command": f"{command_prefix} {event}", **extra}
+        group: dict[str, Any] = {"hooks": [hook]}
+        if matcher is not None:
+            group = {"matcher": matcher, **group}
+        return [group]
+
+    return {
+        "hooks": {
+            "SessionStart": entry("SessionStart"),
+            "UserPromptSubmit": entry("UserPromptSubmit"),
+            "PreToolUse": entry("PreToolUse", matcher="*"),
+            "PostToolUse": entry("PostToolUse", matcher="*"),
+            "PostToolUseFailure": entry("PostToolUseFailure", matcher="*"),
+            "Stop": entry("Stop"),
+            "QueryEnd": entry("QueryEnd", matcher="abort|max_turns|error|repeated_tool_call_denied", timeout=15),
+        }
     }

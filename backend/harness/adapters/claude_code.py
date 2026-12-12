@@ -152,22 +152,24 @@ def handle_claude_code(
     event_name: str,
     payload: dict[str, Any],
     db: HoronDB,
+    adapter: str = "claude-code",
 ) -> tuple[int, str | dict[str, Any] | None, str | None]:
     """处理 Claude Code 的 Hook 事件。
 
+    adapter：会话登记的宿主名，兼容 Claude Code 协议的宿主传自己的名字。
     Returns:
         tuple[exit_code, stdout_content, stderr_content]
     """
     if event_name == "SessionStart":
         reset = payload.get("source") in ("compact", "clear") or bool(payload.get("reset"))
-        init_msg = sync_session(db, "claude-code", reset=reset)
+        init_msg = sync_session(db, adapter, reset=reset)
         if init_msg:
             return 0, wrap_harness_message([init_msg]), None
         return 0, None, None
 
     elif event_name == "UserPromptSubmit":
         notifications: list[str] = []
-        if init_msg := sync_session(db, "claude-code"):
+        if init_msg := sync_session(db, adapter):
             notifications.append(init_msg)
 
         # 新的用户输入 = 新回合，不管上一回合有没有正常收尾。Esc 打断、API 报错时
@@ -187,7 +189,7 @@ def handle_claude_code(
         return 0, banner or None, None
 
     elif event_name == "PreToolUse":
-        sync_session(db, "claude-code")
+        sync_session(db, adapter)
         tool_name = payload.get("tool_name") or payload.get("tool", "")
         tool_input = payload.get("tool_input")
         if tool_input is None:
@@ -221,7 +223,7 @@ def handle_claude_code(
         return 0, None, None
 
     elif event_name in ("PostToolUse", "PostToolUseFailure"):
-        sync_session(db, "claude-code")
+        sync_session(db, adapter)
         tool_name = payload.get("tool_name") or payload.get("tool", "")
         combined = _stringify_tool_result(payload) or EMPTY_TOOL_RESULT
 
@@ -243,7 +245,7 @@ def handle_claude_code(
         return 0, None, None
 
     elif event_name == "Stop":
-        sync_session(db, "claude-code")
+        sync_session(db, adapter)
 
         last_msg = _first_str(payload, _ASSISTANT_MSG_KEYS)
         fired_msgs: list[str] = []
