@@ -318,6 +318,36 @@ function pythonFor(config) {
   return { notReady: `Horon 正在初始化（第 ${init.step || 1}/${STEPS} 步：${init.label || '准备'}，已用 ${secs} 秒），请稍后再试` }
 }
 
+const MODEL_SERVICES = ['EMBEDDING', 'NAMER', 'JEV']
+
+// KEY=VALUE pairs of a .env file ({} if absent). Handles export, quotes and inline comments;
+// ${VAR} expansion is not done, which only matters for a reference to an unset variable.
+function readDotenv(file) {
+  const values = {}
+  let text
+  try { text = readFileSync(file, 'utf8') } catch { return values }
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim().replace(/^export\s+/, '')
+    const eq = line.indexOf('=')
+    if (line.startsWith('#') || eq < 1) continue
+    let value = line.slice(eq + 1).trim()
+    const end = /^["']/.test(value) ? value.indexOf(value[0], 1) : -1
+    value = end > 0 ? value.slice(1, end) : value.replace(/\s+#.*$/, '')
+    values[line.slice(0, eq).trim()] = value
+  }
+  return values
+}
+
+// *_API_KEY of the model services left at backend/llm.py's defaults (no base URL or key set).
+// Read as Python will: the environment wins over .env.
+function defaultServiceKeyVars(root) {
+  const file = readDotenv(path.join(root, '.env'))
+  const get = name => String(process.env[name] ?? file[name] ?? '').trim()
+  return MODEL_SERVICES
+    .filter(p => !get(`HORON_${p}_BASE_URL`) && !get(`HORON_${p}_API_KEY`))
+    .map(p => `HORON_${p}_API_KEY`)
+}
+
 // Environment for one spawn: the database, the two keys, the pycache location.
 async function spawnEnv(ctx, config, root, managed) {
   const env = {}
@@ -343,14 +373,15 @@ async function spawnEnv(ctx, config, root, managed) {
   }
   const credentials = ctx?.get?.('credentials')
   if (credentials) {
-    for (const [field, fallback, target] of [
-      ['openrouterKeyEnv', 'HORON_OPENROUTER_API_KEY', 'OPENROUTER_API_KEY'],
-      ['remoteKeyEnv', 'HORON_REMOTE_KEY', 'HORON_REMOTE_KEY'],
+    for (const [field, fallback, targets] of [
+      // The settings page's key is for the default service (OpenRouter), so only defaulted services get it.
+      ['openrouterKeyEnv', 'HORON_OPENROUTER_API_KEY', defaultServiceKeyVars(root)],
+      ['remoteKeyEnv', 'HORON_REMOTE_KEY', ['HORON_REMOTE_KEY']],
     ]) {
       const ref = vol(config, field) || fallback
       try {
         const value = (await credentials.resolve(ref))?.value
-        if (value) env[target] = value
+        if (value) for (const target of targets) env[target] = value
       } catch {}
     }
   }

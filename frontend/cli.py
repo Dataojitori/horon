@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from dotenv import load_dotenv
+from backend.env_file import load_env
 from backend.db import HoronDB, create_database, database_exists
 from backend._db_common import OFFLINE_DEV_SESSION_ID
 from backend import remote_client
@@ -1374,7 +1374,7 @@ def main():
     parser = _build_parser()
     args = parser.parse_args()
     root = Path(__file__).parent.parent
-    load_dotenv(root / ".env")
+    load_env(root / ".env")
     remote = remote_client.remote_settings()
     if remote:
         if args.command not in _LOCAL_COMMANDS_IN_REMOTE_MODE:

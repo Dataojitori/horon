@@ -113,7 +113,7 @@ python frontend/cli.py set <传感器名> sensor_hook <event_type> \
   | `dsh` | `pwsh` | 没有单独的路径字段：`pwsh`、`read`、`edit`、`horon` 的参数都是 `{"args": [...]}`，路径在 `args` 里 |
   | `codex`、`antigravity` | 以宿主实际上报的为准 | 见 `backend/harness/adapters/<宿主>.py`；拿不准就先在该宿主里触发一次，用 `read_hook` 和实际输出核对 |
 - `--adapter`：可选，只在该宿主的会话里匹配。省略则所有宿主都匹配；宿主未知的会话（如终端手敲）只匹配省略了它的 Hook。重新绑定时省略 `--adapter` 会恢复为所有宿主。
-- `--jev` 与 `--jev-threshold`：可选，正则命中后由 Jev（OpenRouter 上的判断模型，现在用的是 perplexity/pplx-decider-v1.2，模型名在 `backend/llm.py` 的 `JEV_MODEL`；需 `OPENROUTER_API_KEY`）按意思复筛，用来减少正则的字面误报，比如引用、举例、否定里出现了同样的字。它也能直接当内容检测器用：输出写完后挂在 `tool_call`（如 Write 草稿）上，问“稿子里有没有某类内容”，查到违规才响，提醒只说这一件。
+- `--jev` 与 `--jev-threshold`：可选，正则命中后由 Jev（判断模型，默认是 OpenRouter 上的 perplexity/pplx-decider-v1.2；地址、key、模型在 `.env` 的 `HORON_JEV_BASE_URL` / `HORON_JEV_API_KEY` / `HORON_JEV_MODEL`）按意思复筛，用来减少正则的字面误报，比如引用、举例、否定里出现了同样的字。它也能直接当内容检测器用：输出写完后挂在 `tool_call`（如 Write 草稿）上，问“稿子里有没有某类内容”，查到违规才响，提醒只说这一件。
   - 擅长与不擅长：Jev 擅长模式和内容检测（有没有写出公司名、有没有留着某类条件、有没有写具体日期、有没有写出弱点）；不擅长语气和情商题（“这句是不是像在教对方调用我”这类要读口吻的判断），这类题它几乎全判“是”，不要交给它。
   - 查多项：同一时刻要查几项，在一个传感器上重复 `--jev`。任一道答“是”就点火，提醒后面逐行列出命中的每道题：Jev 这次答“是”的概率、阈值、题目原文；`--jev-threshold` 所有题共用。同一个事件里所有命中的 Jev 题合在一次请求里发。
   - 判定机制：Jev 判定为“是”的概率不低于 `--jev-threshold`（默认 0.5）才点火；调用失败（超时、无 Key 等）时降级按正则结果点火。

@@ -15,7 +15,7 @@ import re
 from typing import Any
 
 from backend.db import HoronDB
-from backend.llm import DECISIONS_ENDPOINT, JEV_MODEL, openrouter_post
+from backend.llm import ask_jev
 from backend._db_common import parse_jev_questions
 from backend.evaluator import load_active_states
 from backend.integrity import check_at_session_start
@@ -226,27 +226,24 @@ def sense(
         def key(r, q):
             return f"{r['hook_id']}.{q['position']}"
         try:
-            answers = openrouter_post(DECISIONS_ENDPOINT, {
-                "model": JEV_MODEL,
-                "state": _jev_state(event_type, text, tool_name, prev),
-                "questions": {
-                    key(r, q): {
-                        "type": "choice",
-                        "instructions": q["question"],
-                        "criteria": JEV_CHOICES,
-                    }
-                    for r, qs in to_ask for q in qs
-                },
-            }, timeout=20)["answers"]
+            answers = ask_jev(_jev_state(event_type, text, tool_name, prev), {
+                key(r, q): {
+                    "type": "choice",
+                    "instructions": q["question"],
+                    "criteria": JEV_CHOICES,
+                }
+                for r, qs in to_ask for q in qs
+            }, timeout=20)
             yes = {key(r, q): answers[key(r, q)]["probabilities"]["yes"] for r, qs in to_ask for q in qs}
         except Exception as e:
             activated += [r["sensor_concept_id"] for r, _ in to_ask]
             messages.append(
                 f"Jev call failed: {e}\n"
-                "Offline or timed out: check the network. No key, or HTTP 401/402: check OPENROUTER_API_KEY in .env "
-                "and the OpenRouter balance. HTTP 404 No endpoints found usually means this version was superseded: "
-                "look for a newer decider at openrouter.ai/perplexity; if there is one, update JEV_MODEL in "
-                "backend/llm.py and run audit --concept to verify (the model page saying it is online is not reliable).\n"
+                "Offline or timed out: check the network. HTTP 401/402: check HORON_JEV_API_KEY in .env "
+                "and the balance. On OpenRouter, HTTP 404 No endpoints found "
+                "usually means this version was superseded: look for a newer decider at openrouter.ai/perplexity; if there "
+                "is one, set HORON_JEV_MODEL in .env and run audit --concept to verify (the model page saying it is online "
+                "is not reliable).\n"
                 f"These sensors fired on their regex alone, without Jev: {', '.join(r['name'] for r, _ in to_ask)}")
         else:
             for r, qs in to_ask:

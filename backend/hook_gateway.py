@@ -29,7 +29,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from dotenv import load_dotenv
+from backend.env_file import load_env
 
 from backend.db import HoronDB, create_database, database_exists
 from backend.harness.adapters.antigravity import handle_antigravity
@@ -177,7 +177,7 @@ def main():
         return
 
     adapter_type = detect_adapter_type(payload, args.adapter)
-    load_dotenv(_PROJECT_ROOT / ".env")
+    load_env(_PROJECT_ROOT / ".env")
     remote = remote_settings()
     if remote:  # 远程模式：钩子读本地规则库，不走网络
         db_path = ensure_rules_db(remote)

@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Iterator, NamedTuple
 
 from backend.embedding import sync_embeddings
-from backend.llm import EMBEDDING_MODEL, CostMeter
+from backend.llm import CostMeter, embedding_dimensions, embedding_model
 
 logger = logging.getLogger("horon.integrity")
 
@@ -67,14 +67,19 @@ def stale_embeddings(db) -> list[tuple[int, str]]:
 
     Input: an open HoronDB.
     Output: (id, when_to_read) for every node with a non-empty when_to_read that has no
-    row in concept_embeddings, or whose row was made by a model other than EMBEDDING_MODEL.
+    row in concept_embeddings, or whose row was made by a model other than embedding_model(),
+    or whose vector is not embedding_dimensions() long. When that is None (the model's native
+    length) the length is not compared: one model always returns the same length.
     """
+    dimensions = embedding_dimensions()
+    expected_bytes = dimensions * 4 if dimensions is not None else None
     rows = db.conn.execute(
         "SELECT c.id, c.when_to_read FROM concepts c "
         "LEFT JOIN concept_embeddings ce ON c.id = ce.concept_id "
         "WHERE c.when_to_read IS NOT NULL AND c.when_to_read != '' "
-        "AND (ce.embedding IS NULL OR ce.embedding_model IS NOT ?)",
-        (EMBEDDING_MODEL,),
+        "AND (ce.embedding IS NULL OR ce.embedding_model IS NOT ? "
+        "OR (? IS NOT NULL AND length(ce.embedding) != ?))",
+        (embedding_model(), expected_bytes, expected_bytes),
     ).fetchall()
     return [(r["id"], r["when_to_read"]) for r in rows]
 
@@ -134,7 +139,13 @@ def check_at_session_start(db, start_repair: bool = True) -> str | None:
     Output: broadcast text listing circuit violations and broken regexes, one item per line,
     or None when there are none. The embedding repair is not announced; failures land in the repair process's log.
     """
-    if start_repair and stale_embeddings(db) and claim_backfill(db.db_path):
+    # HORON_EMBEDDING_DIMENSIONS 写错时不补向量，把错报进广播，其余检查照跑
+    setting_error = None
+    try:
+        stale = start_repair and stale_embeddings(db)
+    except RuntimeError as e:
+        stale, setting_error = False, f"嵌入设置有误，书腰向量没有补：{e}"
+    if stale and claim_backfill(db.db_path):
         # CREATE_NO_WINDOW alone: the child gets its own hidden console. DETACHED_PROCESS would leave it
         # with none, and a venv's python.exe is a launcher whose real interpreter then opens a visible one.
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
@@ -146,7 +157,7 @@ def check_at_session_start(db, start_repair: bool = True) -> str | None:
         except Exception:
             backfill_lock_path(db.db_path).unlink(missing_ok=True)
             raise
-    problems = []
+    problems = [setting_error] if setting_error else []
     violations = circuit_violations(db)
     if violations:
         problems.append("电路组合里混进了不是 sensor/logic 的成员，求值会出错，读这些节点改掉规则："
@@ -200,12 +211,12 @@ if __name__ == "__main__":
     import argparse
     from contextlib import closing
 
-    from dotenv import load_dotenv
+    from backend.env_file import load_env
 
     from backend.db import HoronDB, database_exists
 
-    # 不靠从启动它的进程继承 OPENROUTER_API_KEY：手动跑、或由没读过 .env 的进程拉起时也能嵌。
-    load_dotenv(_PROJECT_ROOT / ".env")
+    # 不靠从启动它的进程继承 HORON_EMBEDDING_* 等模型设置：手动跑、或由没读过 .env 的进程拉起时也能嵌。
+    load_env(_PROJECT_ROOT / ".env")
     parser = argparse.ArgumentParser(description="Embed every node whose when_to_read has no current embedding.")
     parser.add_argument("--db", required=True, help="database file to repair")
     cli_args = parser.parse_args()

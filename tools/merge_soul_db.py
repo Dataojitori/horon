@@ -395,7 +395,7 @@ def apply_sets(out, local_db, remote_db, plan, remap, decisions, existing: set[i
         out.execute("INSERT OR IGNORE INTO concept_tags (concept_id, tag) VALUES (?, ?)", (remap.get(cid, cid), tag))
 
     # Vectors are copied with their model name even if the two sides use different models. Horon re-embeds
-    # any vector whose model is not the current EMBEDDING_MODEL (backend/integrity.py, content_scope_audit.py).
+    # any vector whose model is not the current embedding_model() (backend/integrity.py, content_scope_audit.py).
     for row in remote_db.execute("SELECT * FROM concept_embeddings").fetchall():
         cid = row["concept_id"]
         merged = plan["merged"].get(cid)

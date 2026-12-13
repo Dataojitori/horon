@@ -18,14 +18,10 @@ from .tag_sandbox import (
 
 def _ask_jev(state: str, question: str) -> float | None:
     """问 Jev 一道是非题，返回“是”的概率；调用失败返回 None（交给插件自己决定怎么处理）。"""
-    from .llm import DECISIONS_ENDPOINT, JEV_MODEL, openrouter_post
+    from .llm import ask_jev
     try:
-        answers = openrouter_post(DECISIONS_ENDPOINT, {
-            "model": JEV_MODEL,
-            "state": state,
-            "questions": {"q": {"type": "choice", "instructions": question,
-                                "criteria": {"yes": "是", "no": "不是"}}},
-        }, timeout=20)["answers"]
+        answers = ask_jev(state, {"q": {"type": "choice", "instructions": question,
+                                        "criteria": {"yes": "是", "no": "不是"}}}, timeout=20)
         return answers["q"]["probabilities"]["yes"]
     except Exception:
         return None

@@ -6,7 +6,7 @@
 
 - 你是哪种 Agent：Claude Code、Codex、Antigravity、OpenCode、pi，还是 DeepSeek Harness（dsh）？是 dsh 的话（系统提示词开头写着 powered by DeepSeek Harness，或你的工具列表里有 `plugin_manager`），直接跳到下面「DeepSeek Harness（dsh）」一节，只做那一节。
 - 用户想把 Horon 放在哪个目录（默认 `~/horon`）？
-- 用户有没有 OpenRouter API key？没有也能装，只是 `search_semantic`（按场景语义检索）不可用。
+- 用户有没有模型服务的 API key（默认用 OpenRouter）？没有也能装，只是 `search_semantic`（按场景语义检索）、`suggest_name` 和 Jev 复核不可用。嵌入、起名、Jev 各自一组地址、key、模型（`.env` 的 `HORON_EMBEDDING_*`、`HORON_NAMER_*`、`HORON_JEV_*`）：只用 OpenRouter 就把它的 key 填进三个 `*_API_KEY`；用别家（Ollama、OpenAI 或任意 OpenAI 兼容服务）的话照 `.env.example` 的说明填地址和模型，Jev 要提供 decisions 接口的服务。
 - 钩子想全局生效（所有项目都用 Horon），还是只在某一个项目里生效？
 
 ## DeepSeek Harness（dsh）
@@ -18,7 +18,7 @@ Horon 作为 dsh 插件发布在 npm 上，插件自己准备 Python 环境。ds
 3. 装好后，用一条消息把剩下的事一次交代给用户，因为他重启以后可能不会回到这个会话：
    - 重启 dsh。第一次启动时，插件会在后台下载 uv、Python 3.12 和依赖，放在 `~/.horon/runtime`，需要联网，通常半分钟以内。记忆库默认是 `~/.horon/horon.db`。
    - 验证：开一个新会话，随便发一句话（比如「你好」）。AI 回复之前会先调用 `horon` 工具执行 login，对话里能看到这次工具调用、并且它读到了 Horon 的说明书，就说明装好了。插件还在初始化时，这次调用会返回当前进度，等一会儿再发一句。
-   - 设置（都可选，改了不用重启）：「插件」页 → Horon → 配置。数据目录；OpenRouter API key（不填则按场景语义检索不可用）；AISoulKeeper 云端 key（填了就用云端记忆，不填用本地库）；新会话提醒（默认开，关掉后 AI 开局不会自动读记忆）；子代理是否接入 Horon（默认关，子代理只干交代的活、不碰记忆）。key 存在 dsh 的凭据库里，你写不进去；用户在对话里把 key 发给你的话，也请他自己去配置页填。
+   - 设置（都可选，改了不用重启）：「插件」页 → Horon → 配置。数据目录；OpenRouter API key（嵌入、起名、Jev 都用它，不填则按场景语义检索不可用）；AISoulKeeper 云端 key（填了就用云端记忆，不填用本地库）；新会话提醒（默认开，关掉后 AI 开局不会自动读记忆）；子代理是否接入 Horon（默认关，子代理只干交代的活、不碰记忆）。key 存在 dsh 的凭据库里，你写不进去；用户在对话里把 key 发给你的话，也请他自己去配置页填。
 
 装好以后，dsh 里的 AI 每个新会话都会收到插件的提醒，告诉它先 login、读说明书、用 `horon` 工具读写记忆，不用你另外写进任何说明文件。
 
@@ -32,7 +32,7 @@ Windows 和 Linux 已实测，macOS 尚未实测。
 git clone https://github.com/Dataojitori/horon.git <HORON_DIR>
 cd <HORON_DIR>
 <PYTHON> -m pip install -r requirements.txt
-cp .env.example .env    # 有 key 就填进 OPENROUTER_API_KEY
+cp .env.example .env    # 有 key 就填进 HORON_EMBEDDING_API_KEY、HORON_NAMER_API_KEY、HORON_JEV_API_KEY
 ```
 
 下文的 `<PYTHON>` 指装了这些依赖的那个 Python 解释器的**绝对路径**，`<HORON_DIR>` 指仓库的**绝对路径**。钩子是由你的宿主程序在别的目录里调用的，相对路径会失效。
