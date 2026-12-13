@@ -21,8 +21,8 @@
         ...跑命令...
     meter.summary()   # {"cost_usd": ..., "input_tokens": ..., "output_tokens": ..., "calls": [...], ...}
 
-美元数优先用提供方在响应里给的 usage.cost（OpenRouter 的嵌入、Jev、聊天都给）。响应里没有 cost 的
-，按 PRICES_PER_TOKEN 里同一模型 ID 的单价折算；表里也没有这个模型，
+美元数优先用提供方在响应里给的 usage.cost（OpenRouter 的嵌入、Jev、聊天都给，OpenCode Go 包月给 0）。
+响应里没有 cost 的，按 PRICES_PER_TOKEN 里同一模型 ID 的单价折算；表里也没有这个模型，
 cost_usd 记 None，合计里按 0 算，并在 summary 的 unpriced_calls 里数出来——换了模型忘了补单价，
 会在这里露出来，不会悄悄套用别的模型的价格。
 
@@ -35,6 +35,7 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from contextvars import ContextVar
 from typing import Any, NamedTuple
 
@@ -73,6 +74,10 @@ class Endpoint(NamedTuple):
     @property
     def is_openrouter(self) -> bool:
         return urllib.parse.urlparse(self.base_url).hostname == "openrouter.ai"
+
+    @property
+    def is_opencode(self) -> bool:
+        return urllib.parse.urlparse(self.base_url).hostname == "opencode.ai"
 
 
 def _endpoint(prefix: str, default_model: str, default_base_url: str = DEFAULT_BASE_URL) -> Endpoint:
@@ -192,10 +197,13 @@ def record_usage(kind: str, model: str, usage: Any) -> None:
 # ── 调用 ─────────────────────────────────────────────────────────────────────
 
 def _post_json(url: str, payload: dict, api_key: str, timeout: float) -> dict:
-    """POST JSON，返回解码后的回复；key 为空不发 Authorization。HTTP 出错抛 RuntimeError（带状态码和响应正文）。"""
+    """POST JSON，返回解码后的回复；key 为空不发 Authorization。HTTP 出错抛 RuntimeError（带状态码和响应正文）。
+    发往 opencode.ai 的请求带一个新的 x-opencode-session：OpenCode Go 缺了它回 400 MissingSessionID。"""
     headers = {"Content-Type": "application/json", "User-Agent": USER_AGENT}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
+    if urllib.parse.urlparse(url).hostname == "opencode.ai":
+        headers["x-opencode-session"] = str(uuid.uuid4())
     req = urllib.request.Request(url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
                                  headers=headers, method="POST")
     try:
@@ -232,12 +240,16 @@ def ask_jev(state: str, questions: dict[str, Any], timeout: float) -> dict[str, 
 
 
 def complete_text(prompt: str, *, kind: str, timeout: float = 120) -> str:
-    """把提示词发给起名模型，返回回复文字；kind 是记账标签。走 OpenRouter 时关推理并带上零留存。"""
+    """把提示词发给起名模型，返回回复文字；kind 是记账标签。
+    走 OpenRouter 时关推理并带上零留存；走 OpenCode Go 时用 reasoning_effort 关推理（它不认 reasoning 对象，回 400）。
+    别的服务只发标准字段，推理开不开由服务默认决定。"""
     endpoint = namer_endpoint()
     payload: dict[str, Any] = {"model": endpoint.model, "messages": [{"role": "user", "content": prompt}]}
     if endpoint.is_openrouter:
         payload["reasoning"] = {"effort": "none"}
         payload["provider"] = dict(ZERO_RETENTION)
+    elif endpoint.is_opencode:
+        payload["reasoning_effort"] = "none"
     data = _post_json(f"{endpoint.base_url}/chat/completions", payload, endpoint.api_key, timeout)
     record_usage(kind, endpoint.model, data.get("usage"))
     return data["choices"][0]["message"]["content"] or ""

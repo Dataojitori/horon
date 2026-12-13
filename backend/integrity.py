@@ -139,7 +139,13 @@ def check_at_session_start(db, start_repair: bool = True) -> str | None:
     Output: broadcast text listing circuit violations and broken regexes, one item per line,
     or None when there are none. The embedding repair is not announced; failures land in the repair process's log.
     """
-    if start_repair and stale_embeddings(db) and claim_backfill(db.db_path):
+    # HORON_EMBEDDING_DIMENSIONS 写错时不补向量，把错报进广播，其余检查照跑
+    setting_error = None
+    try:
+        stale = start_repair and stale_embeddings(db)
+    except RuntimeError as e:
+        stale, setting_error = False, f"嵌入设置有误，书腰向量没有补：{e}"
+    if stale and claim_backfill(db.db_path):
         # CREATE_NO_WINDOW alone: the child gets its own hidden console. DETACHED_PROCESS would leave it
         # with none, and a venv's python.exe is a launcher whose real interpreter then opens a visible one.
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
@@ -151,7 +157,7 @@ def check_at_session_start(db, start_repair: bool = True) -> str | None:
         except Exception:
             backfill_lock_path(db.db_path).unlink(missing_ok=True)
             raise
-    problems = []
+    problems = [setting_error] if setting_error else []
     violations = circuit_violations(db)
     if violations:
         problems.append("电路组合里混进了不是 sensor/logic 的成员，求值会出错，读这些节点改掉规则："

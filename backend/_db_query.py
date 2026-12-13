@@ -657,8 +657,12 @@ class QueryMixin:
             "LEFT JOIN concept_embeddings ce ON ce.concept_id = c.id AND ce.embedding_model = ? WHERE c.id = ?",
             (model := embedding_model(), concept_id),
         ).fetchone()
-        # 维度用模型原生长度（None）时没有设定值可比，以当前节点自己的向量长度为准
-        dimensions = embedding_dimensions()
+        # 维度用模型原生长度（None）时没有设定值可比，以当前节点自己的向量长度为准。
+        # HORON_EMBEDDING_DIMENSIONS 写错时这里不报错：读节点不该因为嵌入设置坏掉，只是不算相似度（嵌入时会报出来）。
+        try:
+            dimensions = embedding_dimensions()
+        except RuntimeError:
+            dimensions, plain_ids = None, []
         own_blob = own["embedding"] if own else None
         expected_bytes = dimensions * 4 if dimensions is not None else len(own_blob or b"")
         if (plain_ids and own and own["role"] == "plain"
