@@ -8,9 +8,11 @@ Horon Hook Gateway — 多环境生命周期 Hooks 统一网关。
   - opencode:           opencode 插件转发 (~/.config/opencode/plugin/horon-harness.js)
   - dsh:                DeepSeek Harness 插件转发 (backend/harness/dsh-plugin/)
   - pi:                 pi 扩展转发 (backend/harness/pi-extension.ts)
+  - qoder:              Qoder / Qoder CLI 生命周期 (~/.qoder/settings.json)
+  - zcode:              ZCode 生命周期 (~/.zcode/cli/config.json)
 
 调用方式 (CLI Entry Point):
-  python -m backend.hook_gateway <EventName> [--adapter antigravity|claude-code|codex|opencode|dsh|pi]
+  python -m backend.hook_gateway <EventName> [--adapter antigravity|claude-code|codex|opencode|dsh|pi|qoder|zcode]
   (通过 stdin 接收 Hook JSON Payload，通过 stdout / stderr 和 Exit Code 输出决策)
 """
 
@@ -38,6 +40,8 @@ from backend.harness.adapters.codex import handle_codex
 from backend.harness.adapters.opencode import handle_opencode
 from backend.harness.adapters.dsh import handle_dsh
 from backend.harness.adapters.pi import handle_pi
+from backend.harness.adapters.qoder import handle_qoder
+from backend.harness.adapters.zcode import handle_zcode
 from backend.remote_client import ensure_rules_db, remote_settings
 from backend.stdio import use_utf8_output
 from backend.harness.core import (
@@ -85,6 +89,10 @@ def detect_adapter_type(payload: dict[str, Any], explicit_adapter: str | None = 
             return "dsh"
         if clean == "pi":
             return "pi"
+        if clean in ("qoder", "qodercli", "qoder-cli"):
+            return "qoder"
+        if clean == "zcode":
+            return "zcode"
 
     # 基于 Payload 结构特征启发式自动探测
     if "hook_event_name" in payload or "tool_response" in payload:
@@ -106,6 +114,8 @@ _SESSION_KEYS = {
     "opencode": ("session_id",),
     "dsh": ("session_id",),
     "pi": ("session_id",),
+    "qoder": ("session_id",),
+    "zcode": ("session_id",),
 }
 
 
@@ -146,6 +156,10 @@ def dispatch_hook(
         return handle_dsh(event_name, payload, db)
     elif adapter_type == "pi":
         return handle_pi(event_name, payload, db)
+    elif adapter_type == "qoder":
+        return handle_qoder(event_name, payload, db)
+    elif adapter_type == "zcode":
+        return handle_zcode(event_name, payload, db)
     else:
         res = handle_antigravity(event_name, payload, db)
         return 0, res, None
@@ -159,7 +173,7 @@ def main():
     parser.add_argument(
         "--adapter",
         dest="adapter",
-        choices=["antigravity", "claude-code", "codex", "opencode", "dsh", "pi"],
+        choices=["antigravity", "claude-code", "codex", "opencode", "dsh", "pi", "qoder", "zcode"],
         default=None,
         help="Target IDE/CLI adapter (default: auto-detect)",
     )

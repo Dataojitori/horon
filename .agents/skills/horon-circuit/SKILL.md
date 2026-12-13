@@ -97,7 +97,7 @@ python frontend/cli.py set <传感器名> sensor_hook <event_type> \
   --match-pattern "<正则>" \
   [--tool <工具名>] \
   [--jev "<是非题>"]... [--jev-threshold 0.5] \
-  [--adapter claude-code|codex|antigravity|opencode|dsh|pi]
+  [--adapter claude-code|codex|antigravity|opencode|dsh|pi|qoder|zcode]
 ```
 
 匹配分两步：先用正则筛；挂了 `--jev` 的传感器，正则命中后再由 Jev 按意思复筛。重新执行会覆盖原有 Hook。
@@ -108,6 +108,8 @@ python frontend/cli.py set <传感器名> sensor_hook <event_type> \
   | 宿主 (`--adapter`) | shell 工具名 | 参数里的路径字段 |
   | :--- | :--- | :--- |
   | `claude-code` | `Bash` | `"file_path"` |
+  | `qoder` | `Bash` | `"file_path"` |
+  | `zcode` | `Bash` | `"file_path"` |
   | `opencode` | `bash` | `"filePath"` |
   | `pi` | `bash`（Windows 上还有 `powershell`） | `"path"`；pi 把 MCP 服务器名里的 `-` 换成 `_`，`mcp__my-server__x` 在 pi 里叫 `mcp__my_server__x` |
   | `dsh` | `pwsh` | 没有单独的路径字段：`pwsh`、`read`、`edit`、`horon` 的参数都是 `{"args": [...]}`，路径在 `args` 里 |
@@ -195,7 +197,7 @@ guard 将前置条件绑定到工具规则。匹配调用只有在守卫通电�
 
 ```text
 create_concept <守卫名> --role guard --activation-rule "<前置状态名>" --content "这个前置条件为何决定该调用能否执行，以及适用的调用范围"
-set <守卫名> tool_guard <实际工具名> [--args-pattern "参数匹配正则"] [--adapter claude-code|codex|antigravity|opencode|dsh|pi]
+set <守卫名> tool_guard <实际工具名> [--args-pattern "参数匹配正则"] [--adapter claude-code|codex|antigravity|opencode|dsh|pi|qoder|zcode]
 ```
 
 工具名是正则，整串匹配、区分大小写（同上文 `--tool`）；`--args-pattern` 传入正则表达式，底层按 `re.search(..., re.IGNORECASE)` 匹配序列化后的参数 JSON（省略时匹配该工具全部调用）。注意跨平台与 JSON 转义：Windows 路径在 JSON 里为双反斜杠 `\\`，正则建议用通用通配（如 `path.*target`）以规避斜杠差异，同时注意各宿主参数名区别（如 `"file_path"` 与 `"filePath"`）。正则匹配的是整串 JSON，不是命令本身：Claude Code 跑 `git push origin main` 时，被匹配的是 `{"command": "git push origin main", "description": "..."}`。所以 `^git push` 永远匹配不上（这串的开头是 `{`）；只要命令里出现就拦，写 `git push`；要求命令以 git 开头，写 `"command":\s*"git`。前置状态为 0 时，匹配调用被阻止；前置成立且没有活跃抑制时放行。多个前置可按实际关系组合，守卫电位不能手动设置。
