@@ -28,7 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from dotenv import load_dotenv
+from backend.env_file import load_env
 from backend._db_common import OFFLINE_DEV_SESSION_ID
 from backend.db import HoronDB
 from backend.stdio import use_utf8_output
@@ -130,7 +130,7 @@ def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
     root = Path(__file__).parent.parent
-    load_dotenv(root / ".env")
+    load_env(root / ".env")
     db = HoronDB(db_path=root / os.environ["HORON_DB"], session_id=OFFLINE_DEV_SESSION_ID)
     try:
         _print(_dispatch(args, db))

@@ -11,7 +11,7 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from dotenv import load_dotenv
+from .env_file import load_env
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -27,7 +27,7 @@ _db_path: Path | None = None
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _db_path
-    load_dotenv(_PROJECT_ROOT / ".env")
+    load_env(_PROJECT_ROOT / ".env")
     _db_path = _PROJECT_ROOT / os.environ["HORON_DB"]
     HoronDB(db_path=_db_path, session_id=OFFLINE_DEV_SESSION_ID).close()  # 库不在就让服务启动时直接报错
     yield

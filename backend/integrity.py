@@ -205,12 +205,12 @@ if __name__ == "__main__":
     import argparse
     from contextlib import closing
 
-    from dotenv import load_dotenv
+    from backend.env_file import load_env
 
     from backend.db import HoronDB, database_exists
 
     # 不靠从启动它的进程继承 HORON_EMBEDDING_* 等模型设置：手动跑、或由没读过 .env 的进程拉起时也能嵌。
-    load_dotenv(_PROJECT_ROOT / ".env")
+    load_env(_PROJECT_ROOT / ".env")
     parser = argparse.ArgumentParser(description="Embed every node whose when_to_read has no current embedding.")
     parser.add_argument("--db", required=True, help="database file to repair")
     cli_args = parser.parse_args()
