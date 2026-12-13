@@ -1191,6 +1191,8 @@ class _SmartBatchEscape:
 def _create_batch_lexer(text: str) -> shlex.shlex:
     lexer = shlex.shlex(text, posix=True)
     lexer.whitespace_split = True
+    # shlex 默认把词中间的 # 也当注释，会悄悄吞掉「写C#代码时」的后半截；整行注释由 _parse_batch_commands 跳过
+    lexer.commenters = ""
     lexer.escapedquotes = '"'
     lexer.escape = _SmartBatchEscape(lexer)
     return lexer
