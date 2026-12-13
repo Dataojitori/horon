@@ -26,7 +26,8 @@
 //                            knows which session it belongs to.
 //
 // Turn it off for one process: HORON_HOOKS=off (e.g. when asking a model for a clean cold read).
-// Agents in SKIP_AGENTS never touch Horon.
+// Agents in SKIP_AGENTS never touch Horon: horon-auditor, plus the agent names listed in HORON_SKIP_AGENTS
+// (comma-separated, e.g. HORON_SKIP_AGENTS=reviewer,storyteller) for agents that should run without Horon.
 
 import { spawn } from "node:child_process"
 import path from "node:path"
@@ -36,7 +37,10 @@ const HORON_ROOT = process.env.HORON_ROOT || path.resolve(path.dirname(fileURLTo
 const GATEWAY = path.join(HORON_ROOT, "run_gateway.py")
 const PYTHON = process.env.HORON_PYTHON || "python"
 const DISABLED = /^(0|off|false|no)$/i.test(process.env.HORON_HOOKS ?? "")
-const SKIP_AGENTS = new Set(["horon-auditor"])
+const SKIP_AGENTS = new Set([
+  "horon-auditor",
+  ...(process.env.HORON_SKIP_AGENTS ?? "").split(",").map((name) => name.trim()).filter(Boolean),
+])
 const GATEWAY_TIMEOUT_MS = 45_000 // Jev alone may take 20 s
 
 function callGateway(event, payload, log) {
