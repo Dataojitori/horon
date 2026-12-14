@@ -1,6 +1,6 @@
 # ![Horon: self-improving harness](docs/pv/banner/horon-banner.svg)
 
-[English](README.en.md) · **中文**
+**English** · [中文](README.zh-CN.md)
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-Apache--2.0%20%2B%20attribution-blue)](LICENSE)
@@ -9,81 +9,81 @@
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity%20%C2%B7%20OpenCode%20%C2%B7%20pi%20%C2%B7%20Qoder%20%C2%B7%20ZCode%20%C2%B7%20dsh-black)](docs/INSTALL.md)
 [![dsh plugin](https://img.shields.io/npm/v/horon-harness?label=dsh%20plugin&logo=npm)](https://www.npmjs.com/package/horon-harness)
 
-[![淘天集团「狼人镇·AI Agent」秋季校园挑战赛 868 个 Agent 中第 1 名（Horon_harness，2026 年 11 月，WhoisSpy.ai）](docs/pv/medal/werewolftown-1st.svg)](https://whoisspy.ai/#/competitionDetail?id=21)
+[![#1 of 868 agents in the Taobao & Tmall Group "Werewolf Town · AI Agent" Autumn Campus Challenge (Horon_harness, November 2026, WhoisSpy.ai)](docs/pv/medal/werewolftown-1st.svg)](https://whoisspy.ai/#/competitionDetail?id=21)
 
-### 让你的 AI 自己进化。
+### Let your AI evolve on its own.
 
-![左：蜗牛写下纸条贴在壳上，一阵风就把纸条吹走了；配字：AI 记下了教训，下次照样犯。右：蜗牛又从叶子上踩空，却触发了自己搭的弹簧、纸杯和纸轨道，一路被送上向日葵看日出；配字：给 AI 一套红石：让它自己学会拼装记忆、思路和刹车。](docs/pv/snail/readme/snail_pair_captioned.svg)
+![Left: a snail writes a note and sticks it on its shell, and a gust of wind blows the note away. Caption: the AI wrote down the lesson and made the same mistake again. Right: the snail slips off a leaf again, but this time it sets off the spring, paper cup and paper track it built itself, which carry it up a sunflower to watch the sunrise. Caption: give your AI a set of redstone, and it learns to build its own memory, reasoning and brakes.](docs/pv/snail/readme/snail_pair_captioned.en.svg)
 
-## 教你的 AI 怎么工作，让你的 AI 替你工作
+## Teach your AI how you work, and let your AI do your job
 
-你的 AI 会记住手头的工作，学会你的规矩，接管你的日常任务。
+Your AI remembers the work in progress, learns your rules and takes over your routine tasks.
 
-小心别让老板发现你不在工位，是 AI 在替你上班。
+Just don't let your boss notice that you're away from your desk and your AI is doing your job.
 
-**[立即安装 Horon →](#安装)** · 只用手机或网页？试试免安装的免费云端 **[AISoulKeeper →](#云端记忆服务aisoulkeeper)**
-
----
-
-## 你提醒一次，Horon 以后每次都替你盯住
-
-> 给小林回信前，先看以前的沟通记录。
-
-你只管提要求，AI 自己把这句话接成发信电路。下次 AI 没看记录就要发信，Horon 会在发送前拦住它。
-
-![蜗牛推着信封去发信，被开关拦住。它回头翻看小林的沟通记录，开关才合上，信封继续往前。](docs/pv/harness-readme/mail-guard-snail.webp)
-
-我已用 Horon + Claude Code 替代了我公司销售的整个工作流！没有客户发现商谈对象是 AI。
-
-![蜗牛在记忆图谱里走完一轮工作：从初筛篮里拿单子，读复审配对时顺带看到查重发和客户偏好；铃铛一响，信派给写稿 AI；定好报价、审过提案，开关才合上，信发出去；最后定好 24 小时跟进闹钟，回到初筛篮。](docs/pv/brain-readme/brain-graph-snail.svg)
-
-**不用你写代码。** Horon 安装时就把[搭电路的说明书](.agents/skills/horon-circuit/SKILL.md)交给了 AI。
-
-### 更多电路用法
-
-- **抓包老毛病**：AI 说「记下了」却没写进记忆库，Horon 当场弹提醒让它补记。
-- **跨对话跑长流程**：AI 把筛简历、发信、等回复接成电路；隔几天你开新窗口，AI 看一眼进度就接着办。
-- **物理刹车**：AI 对外发帖一旦带出你的真名或邮箱，未经你当场同意，Horon 直接卡死发送工具。
-- **批量立规矩（Tag 插件）**：让 AI 把「写报告必须附原始数据」做成 Tag 插件；以后 AI 漏了这步，Horon 直接打回重做。
+**[Install Horon →](#install)** · Only on phone or web? Try **[AISoulKeeper →](#cloud-memory-service-aisoulkeeper)**, free with nothing to install
 
 ---
 
-## 换个对话，不用从头交代
+## You remind your AI once, and Horon keeps watch from then on
 
-- **跨对话记忆**：项目进度、客户习惯、踩过的坑，AI 按概念和标签存好；干活时 AI 自己查，你开新对话不用重贴背景。
-- **自适应记忆**：AI 常常读完 A 就去查 B？下次 AI 再打开 A，Horon 会直接把 B 递到手边。
+> Before you reply to Lin, read the notes on him first.
 
-![以前 AI 读完记忆 A 后自己查找 B；学会关联后，打开 A 时 Horon 自动递上 B。](docs/pv/readme/adaptive-memory.svg)
+You just say what you want, and your AI wires that rule into a circuit. Next time your AI tries to send without reading those notes, Horon stops it before the send tool runs.
+
+![A snail pushes an envelope toward the send line, and an open switch stops it. It turns back and reads its notes on Lin. The switch closes, and the envelope goes on.](docs/pv/harness-readme/mail-guard-snail.en.webp)
+
+I've replaced my company's entire sales workflow with Horon + Claude Code! Not one client has noticed they're talking to an AI.
+
+![A snail works through one full round in its memory graph: it picks up a lead from the inbox, reads its match check and gets handed the notes on dupes and client preferences; a bell rings and the draft goes to a writer AI; it decides the price, the pitch is reviewed, the switch closes and the email goes out; it sets a 24-hour follow-up alarm and heads back to the inbox.](docs/pv/brain-readme/brain-graph-snail.en.svg)
+
+**You don't need to write any code.** Installing Horon gives your AI [the manual for building circuits](.agents/skills/horon-circuit/SKILL.md).
+
+### More circuits
+
+- **Catch bad habits in the act**: your AI says "Noted" without writing to memory, and Horon pops up a reminder right away so it writes it down.
+- **Run long workflows across conversations**: your AI wires screening, outreach and follow-ups into a circuit; days later in a new chat, your AI checks the progress and picks up right where it left off.
+- **A hard brake**: if a public post your AI is about to send includes your real name or email, Horon locks the send tool until you approve in that chat.
+- **Rules for a category of work (Tag plugins)**: once your AI turns "every report must include raw data" into a Tag plugin, Horon rejects any report in that category that skips the step.
 
 ---
 
-## 安装
+## Switch chats without starting over
 
-Horon 支持 **Claude Code · Codex · Antigravity · OpenCode · pi · Qoder · ZCode · DeepSeek Harness**。打开任意客户端，把这句话发给你的 AI：
+- **Memory across conversations**: your AI files project progress, client habits and past mistakes by concept and tag, and looks them up on its own without you pasting context into new chats.
+- **Adaptive memory**: does your AI often look up B right after reading A? Next time your AI opens A, Horon hands over B automatically.
+
+![Before: after reading memory A, the AI searched for B on its own. After Horon learns the link: when the AI opens A, Horon hands it B.](docs/pv/readme/adaptive-memory.en.svg)
+
+---
+
+## Install
+
+Horon works with **Claude Code · Codex · Antigravity · OpenCode · pi · Qoder · ZCode · DeepSeek Harness**. Open any supported client and send this to your AI:
 
 ```text
-请帮我安装 Horon：阅读 https://raw.githubusercontent.com/Dataojitori/horon/master/docs/INSTALL.md 并照做。
+Please install Horon for me: read https://raw.githubusercontent.com/Dataojitori/horon/master/docs/INSTALL.md and follow it.
 ```
 
-**使用 DeepSeek Harness？** 在「插件」页添加 `horon-harness`，启用后重启。[查看完整安装说明 →](docs/INSTALL.md)
+**Using DeepSeek Harness?** On the Plugins page, add `horon-harness`, click Enable, then restart. [Full installation guide (in Chinese) →](docs/INSTALL.md)
 
 ---
 
-## 云端记忆服务：AISoulKeeper
+## Cloud memory service: AISoulKeeper
 
-[![AISoulKeeper：一只小幽灵从贴着 SOUL.db 标签的玻璃罐里探出头挥手。Cloud memory for your AI. One memory, shared across every app.](docs/images/aisoulkeeper_600.svg)](https://aisoulkeeper.com)
+[![AISoulKeeper: a little ghost peeks out of a glass jar labeled SOUL.db and waves. Cloud memory for your AI. One memory, shared across every app.](docs/images/aisoulkeeper_600.svg)](https://aisoulkeeper.com)
 
-**给你的 AI 安一个家。** 这是我们基于开源 Horon 搭建的免费云端记忆服务，你在 ChatGPT、Claude、Gemini、Muse 等网页设置里添上连接器就能用：
+**Give your AI a home.** A free cloud memory service built on open-source Horon — add a connector in ChatGPT, Claude, Gemini, Muse or other web apps to start:
 
-- **换软件不丢记忆**：你切到哪家模型或客户端，AI 都能带着同一份记忆接着聊；本地 Horon 也能填 Key 同步。
-- **记忆归你所有**：你的记忆装在 `SOUL.db` 里，随时整份下载带走，不锁在大厂账号里。
+- **Switch apps without losing memory**: whichever model or client you switch to, your AI keeps the same memory; local Horon can sync with your key too.
+- **Your memory belongs to you**: your memory lives in `SOUL.db`, ready to download anytime and never locked inside a big tech account.
 
-> 网页端无法挂载本地 Hook；要用发信门禁这类拦截规则，请装上面的本地版 Horon。
+> Web apps can't run local hooks; for tool guards like the email brake above, install local Horon.
 
-**[免费给你的 AI 安个家 →](https://aisoulkeeper.com)** · **[免注册和公开 AI「Kip」聊聊 →](https://aisoulkeeper.com/kip)** · [查看 Kip 的记忆图谱](https://aisoulkeeper.com/kip/memories/)（公开记忆，请勿输入隐私）
+**[Give your AI a home for free →](https://aisoulkeeper.com)** · **[Chat with public AI "Kip" (no sign-up) →](https://aisoulkeeper.com/kip)** · [Kip's memory map](https://aisoulkeeper.com/kip/memories/) (public — don't share private info)
 
-## 更多
+## More
 
-- [记忆怎么用](.agents/skills/horon-cli/SKILL.md) · [提醒和门禁怎么搭](.agents/skills/horon-circuit/SKILL.md) · [怎么做插件](.agents/skills/horon-plugin/SKILL.md)（给 AI 看的说明书）
-- **本地可视化控制台**：[界面示例](docs/images/personal-assistant-map.jpg) · [启动方法](docs/INSTALL.md#可选可视化控制台)
-- **协议**：Apache-2.0（面向外部用户的产品或服务需署名，详见 [LICENSE](LICENSE)）
+- [How to use memory](.agents/skills/horon-cli/SKILL.md) · [How to wire reminders and guards](.agents/skills/horon-circuit/SKILL.md) · [How to build plugins](.agents/skills/horon-plugin/SKILL.md) (manuals written for your AI)
+- **Local visual dashboard**: [screenshot](docs/images/personal-assistant-map.en.jpg) · [how to start (in Chinese)](docs/INSTALL.md#可选可视化控制台)
+- **License**: Apache-2.0 (products or services offered to outside users must include attribution; see [LICENSE](LICENSE))
