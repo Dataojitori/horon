@@ -1,7 +1,9 @@
 """Query / read mixin for HoronDB."""
 from __future__ import annotations
 
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from itertools import groupby
 from typing import Any, Literal
 
 import numpy as np
@@ -737,49 +739,36 @@ class QueryMixin:
         if not to_ids:
             return
 
+        def contiguous_reads(rows):
+            last_time = datetime.now(timezone.utc)
+            for row in rows:
+                row_time = datetime.fromisoformat(row["timestamp"])
+                if last_time - row_time > timedelta(minutes=30):
+                    break
+                last_time = row_time
+                yield row
+
         recent_reads = self.conn.execute(
             "SELECT id, concept_id, timestamp, sub_action FROM cli_audit_log "
             "WHERE command = 'read_concept' AND success = 1 AND session_id = ? "
-            "ORDER BY id DESC LIMIT 30",
+            "ORDER BY timestamp DESC, id DESC",
             (self.session_id,),
-        ).fetchall()
+        )
 
-        if not recent_reads:
-            return
-
-        now_time = datetime.now(timezone.utc)
-        last_time = now_time
-
-        # 把日志行按读取归组：sub_action 相同的相邻行是同一批，其余一行一次读取
-        reads: list[tuple[list[int], object]] = []
-        for row in recent_reads:
-            row_time = datetime.fromisoformat(row["timestamp"])
-
-            # If the gap between this read and the next (or current) read is > 30 mins, break the chain
-            if (last_time - row_time).total_seconds() > 30 * 60:
-                break
-
-            last_time = row_time
-
-            key = row["sub_action"] or row["id"]
-            if reads and reads[-1][1] == key:
-                reads[-1][0].append(row["concept_id"])
-            else:
-                reads.append(([row["concept_id"]], key))
-
-        # 取最近 3 次读取作为来源。本次读到的节点和更近的读取里已出现过的节点不当来源
-        sources: list[tuple[int, float]] = []  # (from_id, relevance)
-        used: set[int] = set(to_ids)
+        # 每批可有任意多行，按有新节点的读取次数截断，保留第三批的全部成员。
+        sources: list[tuple[int, float]] = []
+        used = set(to_ids)
         n_reads = 0
-        for members, _ in reads:
-            fresh = [m for m in dict.fromkeys(members) if m not in used]
-            if not fresh:
-                continue
-            used.update(fresh)
-            sources.extend((m, 0.5 ** n_reads) for m in fresh)
-            n_reads += 1
-            if n_reads == 3:
-                break
+        with closing(recent_reads):
+            for _, batch in groupby(contiguous_reads(recent_reads), key=lambda r: r["sub_action"] or r["id"]):
+                fresh = {r["concept_id"] for r in batch} - used
+                if not fresh:
+                    continue
+                used.update(fresh)
+                sources.extend((m, 0.5 ** n_reads) for m in fresh)
+                n_reads += 1
+                if n_reads == 3:
+                    break
 
         now_str = _now()
         delta_base = _AUTO_TRANSITION_STEP / len(to_ids)
