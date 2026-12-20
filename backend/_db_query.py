@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
-from itertools import groupby
+from itertools import groupby, islice
 from typing import Any, Literal
 
 import numpy as np
@@ -21,6 +21,7 @@ from .models import (
 _DECAY_GAMMA = 0.95
 _PRUNING_THRESHOLD = 0.05
 _AUTO_TRANSITION_STEP = 0.8
+_TRANSITION_LOOKBACK_READS = 30  # record_transition 往回最多看的读取次数（一批算一次）
 _PLACE_TOP_GAP = 1.0     # place 放到第 1 名时，比原第 1 名高出的权重
 _PLACE_BELOW_LAST = 0.9  # place 放到所有边之后时，取最后一名权重的这个倍数
 _SUGGESTION_LIMIT = 8     # 读节点和 place/cut 后展示的推荐条数
@@ -726,7 +727,8 @@ class QueryMixin:
         自动共读只留轻痕迹（_AUTO_TRANSITION_STEP = 0.8），避免单次误读或跨话题切换
         因高惊奇度直接冲上推荐榜首；真正的强连接靠多次共读自然累积，或由 place 命令直接指定名次。
 
-        Traces back up to 3 recent distinct reads (a batch counts as one read).
+        Traces back up to 3 recent distinct reads (a batch counts as one read), among the last
+        _TRANSITION_LOOKBACK_READS reads.
         The most recent read has relevance 1.0, the second 0.5, and the third 0.25.
 
         Algorithm for each traced 'from_id':
@@ -735,6 +737,9 @@ class QueryMixin:
            gains 0.2 is not discounted as hard as the most recent one
         2. Prune dead edges (weight < 0.05)
         3. new_weight = w₀ + _AUTO_TRANSITION_STEP * relevance / N   — N = len(to_ids)
+           A new edge whose weight would be below the pruning line is not written: step 2
+           deletes it the next time this source is updated, before anything is added to it,
+           so it could never grow. With a large batch this is most of the pairs.
         """
         if not to_ids:
             return
@@ -756,11 +761,14 @@ class QueryMixin:
         )
 
         # 每批可有任意多行，按有新节点的读取次数截断，保留第三批的全部成员。
+        # 只翻最近 _TRANSITION_LOOKBACK_READS 次读取：没有新节点的读取会被跳过，不设上限的话，
+        # 反复读同几个节点时会一路翻回很久以前的读取，把它当成这次的来源。
         sources: list[tuple[int, float]] = []
         used = set(to_ids)
         n_reads = 0
         with closing(recent_reads):
-            for _, batch in groupby(contiguous_reads(recent_reads), key=lambda r: r["sub_action"] or r["id"]):
+            reads = groupby(contiguous_reads(recent_reads), key=lambda r: r["sub_action"] or r["id"])
+            for _, batch in islice(reads, _TRANSITION_LOOKBACK_READS):
                 fresh = {r["concept_id"] for r in batch} - used
                 if not fresh:
                     continue
@@ -792,23 +800,27 @@ class QueryMixin:
                 (from_id, _PRUNING_THRESHOLD),
             )
 
+            gain = delta_base * relevance
+            weights = dict(self.conn.execute(
+                "SELECT to_concept_id, weight FROM concept_transitions WHERE from_concept_id = ?",
+                (from_id,),
+            ).fetchall())
+            updates = []
             for to_id in to_ids:
-                row = self.conn.execute(
-                    "SELECT weight FROM concept_transitions "
-                    "WHERE from_concept_id = ? AND to_concept_id = ?",
-                    (from_id, to_id),
-                ).fetchone()
-                w0 = row["weight"] if row else 0.0
-                new_weight = w0 + delta_base * relevance
+                w0 = weights.get(to_id)
+                if w0 is None and gain < _PRUNING_THRESHOLD:
+                    continue
+                weights[to_id] = (w0 or 0.0) + gain
+                updates.append((from_id, to_id, weights[to_id], now_str))
 
-                self.conn.execute(
-                    "INSERT INTO concept_transitions "
-                    "(from_concept_id, to_concept_id, weight, last_accessed_at) "
-                    "VALUES (?, ?, ?, ?) "
-                    "ON CONFLICT (from_concept_id, to_concept_id) "
-                    "DO UPDATE SET weight = ?, last_accessed_at = ?",
-                    (from_id, to_id, new_weight, now_str, new_weight, now_str),
-                )
+            self.conn.executemany(
+                "INSERT INTO concept_transitions "
+                "(from_concept_id, to_concept_id, weight, last_accessed_at) "
+                "VALUES (?, ?, ?, ?) "
+                "ON CONFLICT (from_concept_id, to_concept_id) "
+                "DO UPDATE SET weight = excluded.weight, last_accessed_at = excluded.last_accessed_at",
+                updates,
+            )
 
     def _get_transition_rank(self, src_id: int, dst_id: int) -> int | None:
         """返回 dst_id 在 src_id 所有出边中的 1-based 排名（与推荐列表同一排序）；没有这条边返回 None。"""

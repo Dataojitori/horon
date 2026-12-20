@@ -55,7 +55,7 @@ STRICT_TABLES = {
     "compose_members": "SELECT parent_concept_id, member_concept_id, order_index FROM compose_members",
 }
 QUOTE = re.compile(r"「[^「」]*」|“[^“”]*”")
-HISTORY_LIMIT = 30          # audit rows record_transition looks back over
+HISTORY_LIMIT = 30          # reads record_transition looks back over (a batch counts as one), _TRANSITION_LOOKBACK_READS
 CHAIN_BREAK_SECONDS = 1800  # reads more than 30 minutes apart do not chain
 MAX_SOURCES = 3
 MARKER_SIZE = 31            # length of git conflict markers, so a <<<<<<< inside content is not mistaken for one
@@ -253,13 +253,15 @@ def transition_sources(event: dict) -> list[tuple[int, float]]:
     """Pick sources the same way record_transition does. Return [(source node, relevance)]."""
     last_time = parse_time(event["time"])
     groups: list[tuple[list, object]] = []
-    for _session, ts, concept_id, key in reversed(event["history"][-HISTORY_LIMIT:]):
+    for _session, ts, concept_id, key in reversed(event["history"]):
         row_time = parse_time(ts)
         if (last_time - row_time).total_seconds() > CHAIN_BREAK_SECONDS:
             break
         last_time = row_time
         if groups and groups[-1][1] == key:
             groups[-1][0].append(concept_id)
+        elif len(groups) == HISTORY_LIMIT:
+            break
         else:
             groups.append(([concept_id], key))
     sources, used, depth = [], set(event["to"]), 0
@@ -292,9 +294,12 @@ def replay_reads(weights: dict, events: list[dict], existing: set[int]) -> None:
                     del weights[key]
                 else:
                     weights[key] = (weight * factor, ts)
+            gain = step * relevance
             for target in targets:
+                if (source, target) not in weights and gain < _PRUNING_THRESHOLD:
+                    continue
                 old = weights.get((source, target), (0.0, ""))[0]
-                weights[(source, target)] = (old + step * relevance, event["time"])
+                weights[(source, target)] = (old + gain, event["time"])
 
 
 def load_weights(db: sqlite3.Connection, remap: dict | None = None) -> dict:
