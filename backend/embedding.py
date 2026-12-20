@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import struct
 
-from .llm import embedding_dimensions, embedding_model, fetch_embeddings
+from .llm import HTTPStatusError, embedding_dimensions, embedding_model, fetch_embeddings
 
 
 def embedding_to_blob(emb: list[float] | None) -> bytes | None:
@@ -23,17 +23,39 @@ def blob_to_embedding(blob: bytes | None) -> list[float] | None:
     return list(struct.unpack(f'<{count}f', blob))
 
 
-def embed_texts(texts: list[str], timeout: int = 120) -> list[list[float]]:
-    """Embed several texts in one request to the current embedding model (backend/llm.py).
+def _fetch_in_halves(texts: list[str], timeout: int) -> list[list[float]]:
+    """fetch_embeddings, splitting the texts in half and retrying each half when the service rejects them.
 
-    Input: non-empty texts; timeout in seconds for the whole request.
-    Output: one unit-length vector per text, in input order. Each is embedding_dimensions() long;
-    when that is None (the model's native length), all vectors of the request just have the same length.
-    Raises if the API key is missing, the request fails, or the response is malformed.
+    Some OpenAI-compatible services and gateways cap how many inputs one request may carry (e.g. 20)
+    and answer a larger request with an HTTP error, or return fewer vectors than texts sent. Either way
+    the texts are split in half and each half is sent again, down to one text per request. A single text
+    that still fails raises that error: the cause is not the request size. No response at all
+    (network error, timeout) raises at once without splitting.
     """
-    vectors = fetch_embeddings(texts, timeout)
-    if len(vectors) != len(texts):
-        raise ValueError(f"Got {len(vectors)} embeddings for {len(texts)} texts")
+    try:
+        vectors = fetch_embeddings(texts, timeout)
+    except HTTPStatusError:
+        if len(texts) <= 1:
+            raise
+    else:
+        if len(vectors) == len(texts):
+            return vectors
+        if len(texts) <= 1:
+            raise ValueError(f"Got {len(vectors)} embeddings for {len(texts)} texts")
+    mid = len(texts) // 2
+    return _fetch_in_halves(texts[:mid], timeout) + _fetch_in_halves(texts[mid:], timeout)
+
+
+def embed_texts(texts: list[str], timeout: int = 120) -> list[list[float]]:
+    """Embed several texts with the current embedding model (backend/llm.py), in one request when the
+    service accepts that many; otherwise in smaller requests (_fetch_in_halves).
+
+    Input: non-empty texts; timeout in seconds for each request.
+    Output: one unit-length vector per text, in input order. Each is embedding_dimensions() long;
+    when that is None (the model's native length), all vectors just have the same length.
+    Raises if the API key is missing, a request fails, or the response is malformed.
+    """
+    vectors = _fetch_in_halves(texts, timeout)
 
     dimensions = embedding_dimensions()
     if dimensions is None and vectors and isinstance(vectors[0], list):
@@ -50,7 +72,7 @@ def embed_texts(texts: list[str], timeout: int = 120) -> list[list[float]]:
 
 
 def sync_embeddings(db_instance, items: list[tuple[int, str]], timeout: int = 30) -> int:
-    """Fetch the embeddings of several when_to_read texts in one request and store them.
+    """Fetch the embeddings of several when_to_read texts (embed_texts) and store them.
 
     Input: the HoronDB and (concept id, the when_to_read text it had when queued) pairs.
     Called AFTER the main transaction has committed, so it doesn't hold up the database

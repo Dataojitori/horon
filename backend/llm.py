@@ -196,8 +196,12 @@ def record_usage(kind: str, model: str, usage: Any) -> None:
 
 # ── 调用 ─────────────────────────────────────────────────────────────────────
 
+class HTTPStatusError(RuntimeError):
+    """服务回了 HTTP 错误状态。和断网、超时（没收到响应）分开，调用方可以据此决定要不要换个请求重试。"""
+
+
 def _post_json(url: str, payload: dict, api_key: str, timeout: float) -> dict:
-    """POST JSON，返回解码后的回复；key 为空不发 Authorization。HTTP 出错抛 RuntimeError（带状态码和响应正文）。
+    """POST JSON，返回解码后的回复；key 为空不发 Authorization。HTTP 出错抛 HTTPStatusError（带状态码和响应正文）。
     发往 opencode.ai 的请求带一个新的 x-opencode-session：OpenCode Go 缺了它回 400 MissingSessionID。"""
     headers = {"Content-Type": "application/json", "User-Agent": USER_AGENT}
     if api_key:
@@ -211,7 +215,7 @@ def _post_json(url: str, payload: dict, api_key: str, timeout: float) -> dict:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"HTTP {e.code} from {url}: {body}") from e
+        raise HTTPStatusError(f"HTTP {e.code} from {url}: {body}") from e
 
 
 def fetch_embeddings(texts: list[str], timeout: float = 120) -> list[list[float]]:

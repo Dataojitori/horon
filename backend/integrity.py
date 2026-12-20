@@ -177,11 +177,11 @@ class RepairedBatch(NamedTuple):
 
 
 def iter_repair_embeddings(db, batch_size: int = 64) -> Iterator[RepairedBatch]:
-    """Embed every node returned by stale_embeddings, one request per batch_size nodes,
-    and yield one RepairedBatch after each request.
+    """Embed every node returned by stale_embeddings, batch_size nodes at a time (one request each,
+    or a few smaller ones when the service caps the request size), and yield one RepairedBatch per batch.
 
     Input: an open HoronDB.
-    Output: a RepairedBatch per request, so a caller can bill each batch as soon as it is paid
+    Output: a RepairedBatch per batch, so a caller can bill each batch as soon as it is paid
     for. A node whose when_to_read changed meanwhile counts as neither written nor failed;
     its own write path embeds the new text.
     """
